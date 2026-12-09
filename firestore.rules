@@ -1,0 +1,84 @@
+rules_version = '2';
+
+// ============================================================================
+// Vive Fest MX — Firestore Security Rules
+//
+// Modelo:
+//   - Lectura publica de notas con status == 'published' y de settings/radio.
+//   - Escritura solo para los correos de la lista blanca (el equipo editorial).
+//   - Los borradores solo los ve quien esta en la lista.
+//
+// Pegar en Firebase Console → Firestore Database → Rules → Publicar.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Lista blanca del equipo editorial.
+    //
+    // Agregar o quitar correos AQUI, y volver a publicar las reglas.
+    // El correo debe coincidir exactamente con el de Firebase Authentication.
+    //
+    // Nota: no se exige email_verified a proposito. Las cuentas creadas a mano
+    // desde la consola de Firebase no pasan por el flujo de verificacion, y
+    // exigirlo dejaria al equipo fuera de su propio panel. La lista blanca ya
+    // es la puerta: solo estos correos pueden escribir.
+    // ------------------------------------------------------------------
+    function isEditor() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'ntcrckrs@gmail.com'
+          // 'segundo-correo@gmail.com'
+        ];
+    }
+
+    // ------------------------------------------------------------------
+    // posts
+    // ------------------------------------------------------------------
+    match /posts/{postId} {
+      // Publico: solo notas publicadas. Editor: todo (incluye borradores).
+      allow read: if resource.data.status == 'published' || isEditor();
+
+      allow create: if isEditor()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() > 0
+        && request.resource.data.status in ['draft', 'published'];
+
+      allow update: if isEditor()
+        && request.resource.data.status in ['draft', 'published'];
+
+      allow delete: if isEditor();
+    }
+
+    // ------------------------------------------------------------------
+    // settings  (documento unico: settings/radio)
+    // ------------------------------------------------------------------
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isEditor();
+    }
+
+    // Todo lo demas queda cerrado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+// ============================================================================
+// COMO AGREGAR A ALGUIEN AL EQUIPO
+//
+//  1. Firebase Console → Authentication → Usuarios → Agregar usuario
+//     (correo + contrasena). Ese usuario ya puede entrar a /admin.
+//  2. Agregar ese mismo correo a la lista de `isEditor()` de arriba.
+//  3. Publicar estas reglas otra vez.
+//
+// Sin el paso 2 la persona puede iniciar sesion pero no puede guardar nada:
+// las reglas le devuelven permiso denegado. Sin el paso 1 no puede entrar.
+//
+// Para quitarle el acceso a alguien, basta borrar su correo de la lista y
+// publicar. Sus credenciales dejan de servir para escribir al instante.
+// ============================================================================

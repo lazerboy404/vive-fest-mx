@@ -1,0 +1,706 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Vive Fest MX — Design tokens
+   Paleta extraida del emblema circular: azul noche + degradado atardecer.
+   ========================================================================== */
+
+@theme {
+  /* Base: ciruela profunda en vez de azul noche. Sigue siendo nocturna, pero
+     es cálida y deja que el coral y el mango salten. El azul marino apagaba
+     todo lo que se le pusiera encima. */
+  --color-night: #150f22;
+  --color-night-soft: #1b1329;
+  --color-surface: #221833;
+  --color-surface-2: #2b1f40;
+  --color-surface-3: #36274f;
+
+  /* Acentos: saturados de verdad. Antes eran coral "elegante"; ahora son
+     coral de cartel de festival. */
+  --color-coral: #ff3d6e;
+  --color-coral-soft: #ff7a9c;
+  --color-mango: #ff8a1f;
+  --color-mango-soft: #ffb066;
+
+  /* Colores de sección: cada categoria tiene el suyo. Es lo que rompe la
+     monotonia: cuatro identidades en vez de un solo acento repetido. */
+  --color-festivales: #ff3d6e;
+  --color-noticias: #22d3ee;
+  --color-resenas: #c9f24d;
+  --color-coberturas: #a78bfa;
+
+  /* Un violeta eléctrico y un lima para detalles, no para texto largo. */
+  --color-violeta: #8b5cf6;
+  --color-lima: #c9f24d;
+
+  --color-cream: #fbf8f3;
+  --color-muted: #a79fb8;
+
+  --color-hairline: rgba(255, 255, 255, 0.12);
+  --color-hairline-strong: rgba(255, 255, 255, 0.2);
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+
+  /* Radios: suaves pero no blandos. Las tarjetas respiran, las imágenes
+     a sangre no llevan radio. */
+  --radius-card: 1.25rem;
+  --radius-panel: 1.75rem;
+  --radius-pill: 9999px;
+
+  /* Profundidad: filete interior de luz + sombra real. El vidrio se apoya en
+     las dos, no en una. */
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-glass-lg: 0 24px 70px -20px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --shadow-glow-coral: 0 0 0 1px rgba(255, 61, 110, 0.45),
+    0 20px 55px -18px rgba(255, 61, 110, 0.7);
+  --shadow-glow-mango: 0 0 0 1px rgba(255, 138, 31, 0.4),
+    0 20px 55px -18px rgba(255, 138, 31, 0.6);
+  --shadow-lift: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+}
+
+:root {
+  --brand-gradient: linear-gradient(135deg, #ff3d6e 0%, #ff8a1f 100%);
+  --brand-gradient-soft: linear-gradient(
+    135deg,
+    rgba(255, 61, 110, 0.24) 0%,
+    rgba(255, 138, 31, 0.24) 100%
+  );
+  color-scheme: dark;
+}
+
+* {
+  border-color: var(--color-hairline);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--color-night);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Aurora de fondo
+   Tres manchas de luz fijas detrás de todo el contenido. Es lo que el vidrio
+   difumina: sin esto, backdrop-filter no tiene nada que hacer y los paneles
+   se ven como bordes grises. Va en un pseudo-elemento para no tocar el DOM.
+   -------------------------------------------------------------------------- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      44rem 34rem at 10% 6%,
+      rgba(255, 61, 110, 0.42) 0%,
+      transparent 62%
+    ),
+    radial-gradient(
+      40rem 32rem at 90% 18%,
+      rgba(255, 138, 31, 0.34) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      48rem 42rem at 66% 92%,
+      rgba(139, 92, 246, 0.38) 0%,
+      transparent 64%
+    ),
+    radial-gradient(
+      32rem 28rem at 20% 74%,
+      rgba(34, 211, 238, 0.2) 0%,
+      transparent 60%
+    );
+  animation: vf-aurora 26s ease-in-out infinite alternate;
+}
+
+/* Grano fino: rompe el banding de los degradados y le quita el aire de render. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes vf-aurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-1.5%, 2%, 0) scale(1.03);
+  }
+}
+
+::selection {
+  background: rgba(255, 61, 110, 0.45);
+  color: #fff;
+}
+
+/* Scrollbar discreto, coherente con el tema */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #150f22;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a2b52;
+  border-radius: 999px;
+  border: 2px solid #150f22;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4d3a6b;
+}
+
+/* ==========================================================================
+   Utilidades de marca
+   ========================================================================== */
+
+@utility brand-gradient {
+  background-image: var(--brand-gradient);
+}
+
+/* El degradado como filete: 2px de regla, no un bloque de color. */
+@utility rule-brand {
+  height: 2px;
+  width: 100%;
+  background-image: var(--brand-gradient);
+}
+
+@utility brand-text {
+  background-image: var(--brand-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Antetítulo editorial: serif cursiva, caja baja, sin tracking. Reemplaza el
+   pill en mayúsculas con tracking que grita "generado". */
+@utility kicker {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  color: var(--color-mango-soft);
+  letter-spacing: 0;
+}
+
+/* Etiqueta de sección: versalitas verdaderas, no mayúsculas con tracking. */
+@utility section-label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Color por seccion
+   Cada categoria tiene su tono. Es lo que rompe la monotonia de un solo
+   acento repetido en toda la pagina: el ojo distingue Festivales de Reseñas
+   por color, no solo por texto.
+
+   Van como CSS plano, no como @utility: las clases se arman en el codigo con
+   template strings (cat-${post.category}), y Tailwind no puede escanear eso.
+   En CSS plano siempre existen.
+   -------------------------------------------------------------------------- */
+.cat-festivales {
+  --cat: #ff3d6e;
+}
+.cat-noticias {
+  --cat: #22d3ee;
+}
+.cat-resenas {
+  --cat: #c9f24d;
+}
+.cat-coberturas {
+  --cat: #a78bfa;
+}
+
+/* Chip de categoria: fondo tenue del color propio sobre una base oscura.
+   La base oscura no es decorativa: sobre una foto clara (un cielo al atardecer,
+   por ejemplo) un tinte al 20% se pierde y el chip deja de leerse. */
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--cat, #ff3d6e) 60%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--cat, #ff3d6e) 26%,
+    rgba(18, 12, 28, 0.86)
+  );
+  padding: 0.125rem 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--cat, #ff3d6e) 78%, white);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Punto del color de la categoria. */
+.cat-dot {
+  display: inline-block;
+  height: 0.3rem;
+  width: 0.3rem;
+  border-radius: 9999px;
+  background-color: var(--cat, #ff3d6e);
+  flex-shrink: 0;
+}
+
+/* Texto del color de la categoria (para antetitulos y enlaces). */
+.cat-text {
+  color: var(--cat, #ff3d6e);
+}
+
+/* Halo del color de la categoria, para hover de tarjetas. */
+.cat-glow {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cat, #ff3d6e) 45%, transparent),
+    0 22px 60px -22px color-mix(in srgb, var(--cat, #ff3d6e) 70%, transparent);
+}
+
+/* Tarjeta: al pasar el raton se enciende con el color de SU categoria.
+   Va como regla de hover real porque hover:cat-glow no existe en Tailwind
+   cuando la clase es CSS plano. */
+.cat-card {
+  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.cat-card:hover {
+  border-color: color-mix(in srgb, var(--cat, #ff3d6e) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cat, #ff3d6e) 45%, transparent),
+    0 22px 60px -22px color-mix(in srgb, var(--cat, #ff3d6e) 70%, transparent);
+}
+
+/* Enlace de seccion: el texto toma el color de la categoria al pasar. */
+.cat-link {
+  transition: color 0.25s ease;
+}
+.cat-link:hover {
+  color: var(--cat, #ff3d6e);
+}
+
+@utility surface-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+}
+
+/* --------------------------------------------------------------------------
+   Vidrio
+   Tres niveles. El truco no es el blur, es lo que hay detras: la aurora del
+   body. Sin luz de fondo, backdrop-filter no tiene nada que difuminar.
+   -------------------------------------------------------------------------- */
+
+/* Panel base: tarjetas, bloques de contenido. */
+@utility glass-panel {
+  position: relative;
+  background-color: rgba(34, 24, 51, 0.5);
+  backdrop-filter: blur(20px) saturate(200%);
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-glass);
+}
+
+/* Panel elevado: hero, reproductor, modales. */
+@utility glass-panel-lg {
+  position: relative;
+  background-color: rgba(34, 24, 51, 0.56);
+  backdrop-filter: blur(28px) saturate(210%);
+  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-glass-lg);
+}
+
+/* Barra fija: más opaca para que el texto se lea sobre cualquier foto. */
+@utility glass-bar {
+  background-color: rgba(21, 15, 34, 0.78);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: var(--shadow-glass-lg);
+}
+
+/* Filo de luz superior: el reflejo que hace que el vidrio lea como vidrio. */
+.glass-panel::before,
+.glass-panel-lg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 26%,
+    transparent 55%
+  );
+}
+
+@utility glass {
+  background-color: rgba(21, 15, 34, 0.78);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+@utility ring-brand {
+  box-shadow: 0 0 0 1px rgba(255, 61, 110, 0.6),
+    0 0 0 4px rgba(255, 61, 110, 0.18);
+}
+
+/* El emblema conserva su anillo degradado: es el logo, no decoración. */
+@utility logo-ring {
+  padding: 2px;
+  background-image: var(--brand-gradient);
+  border-radius: 9999px;
+}
+
+/* Texto con limite de lineas */
+@utility clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@utility clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@utility clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Animaciones
+   ========================================================================== */
+
+@keyframes vf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vf-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes vf-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.55);
+  }
+  70% {
+    opacity: 0.85;
+    box-shadow: 0 0 0 7px rgba(255, 77, 109, 0);
+  }
+}
+
+@keyframes vf-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes vf-spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@utility animate-fade-up {
+  animation: vf-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility animate-live-dot {
+  animation: vf-pulse-dot 2s ease-in-out infinite;
+}
+
+@utility animate-spin-slow {
+  animation: vf-spin-slow 9s linear infinite;
+}
+
+@utility skeleton {
+  background-image: linear-gradient(
+    90deg,
+    #221833 0%,
+    #2b1f40 50%,
+    #221833 100%
+  );
+  background-size: 200% 100%;
+  animation: vf-shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Cuerpo del articulo (HTML enriquecido desde el editor)
+   ========================================================================== */
+
+.article-body {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: #e7e3dc;
+  letter-spacing: -0.003em;
+}
+
+@media (min-width: 768px) {
+  .article-body {
+    font-size: 1.1875rem;
+    line-height: 1.78;
+  }
+}
+
+.article-body > * + * {
+  margin-top: 1.35em;
+}
+
+.article-body h2,
+.article-body h3,
+.article-body h4 {
+  font-family: var(--font-display);
+  color: var(--color-cream);
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  scroll-margin-top: 6rem;
+}
+
+.article-body h2 {
+  font-size: 1.85rem;
+  font-weight: 600;
+  margin-top: 2.4em;
+}
+
+.article-body h3 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-top: 2em;
+}
+
+.article-body h4 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 1.8em;
+}
+
+.article-body strong {
+  color: var(--color-cream);
+  font-weight: 650;
+}
+
+.article-body a {
+  color: var(--color-mango-soft);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 138, 61, 0.45);
+  text-underline-offset: 3px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+.article-body a:hover {
+  color: var(--color-coral-soft);
+  text-decoration-color: currentColor;
+}
+
+.article-body ul,
+.article-body ol {
+  padding-left: 1.35em;
+}
+
+.article-body ul {
+  list-style: disc;
+}
+
+.article-body ol {
+  list-style: decimal;
+}
+
+.article-body li + li {
+  margin-top: 0.5em;
+}
+
+.article-body li::marker {
+  color: var(--color-coral);
+}
+
+.article-body blockquote {
+  border-left: 2px solid transparent;
+  border-image: var(--brand-gradient) 1;
+  padding: 0.2em 0 0.2em 1.35em;
+  margin: 2.2em 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.45em;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--color-cream);
+}
+
+.article-body blockquote p {
+  margin: 0;
+}
+
+.article-body img {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.article-body figure {
+  margin: 2.2em 0;
+}
+
+.article-body figcaption {
+  margin-top: 0.7em;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  text-align: left;
+}
+
+.article-body hr {
+  border: 0;
+  height: 1px;
+  background: var(--color-hairline-strong);
+  margin: 2.5em 0;
+}
+
+.article-body iframe {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Embeds responsivos generados por el editor */
+.article-body .embed-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  background: #0e1420;
+}
+
+.article-body .embed-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.article-body .embed-frame[data-ratio="square"] {
+  aspect-ratio: 1 / 1;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.article-body .embed-frame[data-ratio="vertical"] {
+  aspect-ratio: 9 / 16;
+  max-width: 380px;
+  margin-inline: auto;
+}
+
+.article-body .embed-frame[data-ratio="audio"] {
+  aspect-ratio: auto;
+  height: 152px;
+}
+
+/* Galeria de fotos */
+.article-body .gallery {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 2em 0;
+}
+
+.article-body .gallery img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.article-body .gallery > :first-child:nth-last-child(odd) {
+  grid-column: span 2;
+  aspect-ratio: 16 / 9;
+}
+
+@media (min-width: 768px) {
+  .article-body .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .article-body .gallery > :first-child:nth-last-child(odd) {
+    grid-column: span 3;
+  }
+}
+
+/* Editor Tiptap */
+.tiptap {
+  outline: none;
+  min-height: 22rem;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: #64748b;
+}
+
+.tiptap:focus {
+  outline: none;
+}
