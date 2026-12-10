@@ -16,3 +16,6 @@ next-env.d.ts
 
 # Estado local de Perch (mcp.json, planes, memoria del proyecto)
 .perch/
+
+.vercel
+.env*
