@@ -13,7 +13,7 @@
  */
 export const EDITOR_EMAILS = [
   "ntcrckrs@gmail.com",
-  // "segundo-correo@gmail.com",
+  "ilsegiovanar@gmail.com",
 ] as const;
 
 /** Compara sin distinguir mayusculas: los correos no son sensibles a eso. */

@@ -117,7 +117,7 @@ export function HeroPost({ post, more = [] }: { post: Post; more?: Post[] }) {
               </div>
               <Link
                 href="#tendencias"
-                className="text-[0.68rem] font-semibold text-cream/75 transition-colors hover:text-coral"
+                className="flex min-h-10 items-center text-[0.68rem] font-semibold text-cream/75 transition-colors hover:text-coral"
               >
                 Ver más
               </Link>

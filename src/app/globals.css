@@ -704,3 +704,48 @@ body::after {
 .tiptap:focus {
   outline: none;
 }
+
+/* --- Slider de volumen de la radio -------------------------------------
+   El riel se pinta con un gradiente inline (coral -> mango) y mide 4px de
+   alto, pero el input mide 24px para que el dedo lo pueda agarrar. El
+   pulgar se estiliza aqui porque el navegador lo pinta azul por defecto. */
+
+.radio-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f7f4ef;
+  border: 2px solid #ff4d6d;
+  box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.radio-volume:hover::-webkit-slider-thumb,
+.radio-volume:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 5px rgba(255, 77, 109, 0.28);
+}
+
+.radio-volume::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f7f4ef;
+  border: 2px solid #ff4d6d;
+  box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
+  cursor: pointer;
+}
+
+.radio-volume::-moz-range-track {
+  background: transparent;
+  height: 4px;
+}
+
+.radio-volume:focus-visible {
+  outline: 2px solid #ff4d6d;
+  outline-offset: 4px;
+  border-radius: 9999px;
+}

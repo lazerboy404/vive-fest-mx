@@ -78,7 +78,7 @@ export function SiteSidebar({ recent }: { recent: Post[] }) {
             <p className="section-label">Radio</p>
             <Link
               href="/radio"
-              className="text-[0.66rem] font-semibold text-coral transition-colors hover:text-mango"
+              className="flex min-h-10 items-center px-1 text-[0.66rem] font-semibold text-coral transition-colors hover:text-mango"
             >
               Abrir
             </Link>

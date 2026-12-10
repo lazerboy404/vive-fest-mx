@@ -170,11 +170,14 @@ export function RadioBar() {
               value={isMuted ? 0 : volume}
               onChange={(event) => setVolume(Number(event.target.value))}
               aria-label="Volumen de la radio"
-              className="radio-volume h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/15 accent-coral"
+              className="radio-volume h-6 w-20 cursor-pointer appearance-none rounded-full bg-transparent accent-coral"
               style={{
                 background: `linear-gradient(to right, #FF4D6D 0%, #FF8A3D ${
                   (isMuted ? 0 : volume) * 100
                 }%, rgba(255,255,255,0.14) ${(isMuted ? 0 : volume) * 100}%)`,
+                backgroundSize: "100% 4px",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
               }}
             />
 
@@ -220,11 +223,14 @@ export function RadioBar() {
               value={isMuted ? 0 : volume}
               onChange={(event) => setVolume(Number(event.target.value))}
               aria-label="Volumen de la radio"
-              className="mt-2 h-1 w-full cursor-pointer appearance-none rounded-full"
+              className="radio-volume mt-1 h-6 w-full cursor-pointer appearance-none rounded-full bg-transparent"
               style={{
                 background: `linear-gradient(to right, #FF4D6D 0%, #FF8A3D ${
                   (isMuted ? 0 : volume) * 100
                 }%, rgba(255,255,255,0.14) ${(isMuted ? 0 : volume) * 100}%)`,
+                backgroundSize: "100% 4px",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
               }}
             />
             {errorMessage && (

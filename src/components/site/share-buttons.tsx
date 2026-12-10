@@ -57,7 +57,7 @@ export function ShareButtons({
       <button
         type="button"
         onClick={handleShare}
-        className="flex items-center gap-1.5 border-b border-hairline-strong pb-0.5 text-[0.76rem] font-medium text-cream transition-colors hover:border-coral hover:text-coral"
+        className="flex min-h-10 items-center gap-1.5 border-b border-hairline-strong pb-0.5 text-[0.76rem] font-medium text-cream transition-colors hover:border-coral hover:text-coral"
       >
         <ShareIcon />
         {copied ? "Enlace copiado" : "Compartir"}
@@ -68,7 +68,7 @@ export function ShareButtons({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Compartir en X"
-        className="flex h-7 w-7 items-center justify-center text-muted transition-colors hover:text-coral"
+        className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:text-coral"
       >
         <XIcon />
       </a>
@@ -78,7 +78,7 @@ export function ShareButtons({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Compartir en Facebook"
-        className="flex h-7 w-7 items-center justify-center text-muted transition-colors hover:text-coral"
+        className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:text-coral"
       >
         <FacebookIcon />
       </a>
@@ -88,7 +88,7 @@ export function ShareButtons({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Compartir en WhatsApp"
-        className="flex h-7 w-7 items-center justify-center text-muted transition-colors hover:text-coral"
+        className="flex h-9 w-9 items-center justify-center text-muted transition-colors hover:text-coral"
       >
         <WhatsAppIcon />
       </a>
