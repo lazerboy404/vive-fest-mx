@@ -2,7 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Button, Card, Field, Input, Select, Switch } from "./ui";
+import {
+  Advanced,
+  Button,
+  Field,
+  Input,
+  PageHeader,
+  Section,
+  Select,
+  Switch,
+} from "./ui";
 import {
   getRadioSettingsDoc,
   requestRevalidate,
@@ -49,10 +58,6 @@ export function RadioForm() {
   const streamIsHttps = /^https:\/\//i.test(settings.streamUrl.trim());
   const streamIsHttp = /^http:\/\//i.test(settings.streamUrl.trim());
 
-  /* ------------------------------------------------------------------ */
-  /* Prueba de stream                                                    */
-  /* ------------------------------------------------------------------ */
-
   const stopTest = () => {
     const audio = testAudioRef.current;
     if (audio) {
@@ -69,13 +74,13 @@ export function RadioForm() {
 
     if (!url) {
       setTestStatus("error");
-      setTestMessage("Pega primero la URL del stream.");
+      setTestMessage("Pega primero la dirección del stream.");
       return;
     }
     if (!streamIsHttps) {
       setTestStatus("error");
       setTestMessage(
-        "La URL debe empezar con https:// — el navegador bloquea audio mixto en un sitio HTTPS.",
+        "La dirección debe empezar con https:// — el navegador bloquea audio mixto en un sitio HTTPS.",
       );
       return;
     }
@@ -93,7 +98,7 @@ export function RadioForm() {
     const timeout = setTimeout(() => {
       setTestStatus("error");
       setTestMessage(
-        "Sin respuesta en 12 s. Revisa la URL, que el servidor esté al aire y que permita CORS.",
+        "Sin respuesta en 12 s. Revisa la dirección, que el servidor esté al aire y que permita CORS.",
       );
       audio.pause();
     }, 12000);
@@ -108,7 +113,7 @@ export function RadioForm() {
       clearTimeout(timeout);
       setTestStatus("error");
       setTestMessage(
-        "El navegador no pudo reproducir esa URL. Verifica el formato (MP3/AAC/HLS) y que sea HTTPS.",
+        "El navegador no pudo reproducir esa dirección. Verifica el formato (MP3/AAC/HLS) y que sea HTTPS.",
       );
     });
 
@@ -145,27 +150,23 @@ export function RadioForm() {
     };
   }, []);
 
-  /* ------------------------------------------------------------------ */
-  /* Guardar                                                             */
-  /* ------------------------------------------------------------------ */
-
   const handleSave = async () => {
     setError(null);
     setMessage(null);
 
     if (settings.mode === "stream") {
       if (!settings.streamUrl.trim()) {
-        setError("Falta la URL del stream.");
+        setError("Falta la dirección del stream.");
         return;
       }
       if (!streamIsHttps) {
-        setError("La URL del stream debe ser https:// para funcionar en Vercel.");
+        setError("La dirección del stream debe ser https:// para funcionar en Vercel.");
         return;
       }
     }
 
     if (settings.mode === "embed" && !settings.embedCode.trim()) {
-      setError("Pega el código iframe del reproductor externo.");
+      setError("Pega el código del reproductor externo.");
       return;
     }
 
@@ -174,7 +175,7 @@ export function RadioForm() {
       const { updatedAt: _updatedAt, ...payload } = settings;
       await saveRadioSettings(payload);
       await requestRevalidate();
-      setMessage("Configuración guardada. Recarga el sitio para ver la barra.");
+      setMessage("Guardado. Recarga el sitio para ver la barra.");
     } catch (err) {
       setError(
         err instanceof Error
@@ -189,90 +190,52 @@ export function RadioForm() {
   if (loading) {
     return (
       <div className="space-y-3">
-        <div className="skeleton h-24 rounded-[2px]" />
-        <div className="skeleton h-64 rounded-[2px]" />
+        <div className="skeleton h-24 rounded-2xl" />
+        <div className="skeleton h-64 rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-cream">
-          Configuración de radio
-        </h1>
-        <p className="mt-1 max-w-2xl text-[0.8rem] leading-relaxed text-muted">
-          El reproductor es agnóstico al proveedor: funciona con AzuraCast,
-          Zeno.fm, Icecast, Shoutcast o cualquier stream HTTPS. Cambia de
-          servidor sin tocar código.
-        </p>
-      </div>
+    <div className="space-y-5 pb-24">
+      <PageHeader
+        title="Radio"
+        description="El reproductor que suena abajo en todo el sitio."
+      />
 
-      <Card className="space-y-4">
+      <Section>
         <Switch
           checked={settings.enabled}
           onChange={(value) => update("enabled", value)}
           label="Mostrar la barra de radio en el sitio"
           description="Si lo apagas, el reproductor desaparece de todas las páginas."
         />
+      </Section>
 
-        <Field label="Modo del reproductor" required>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <ModeOption
-              active={settings.mode === "stream"}
-              onClick={() => update("mode", "stream")}
-              title="Stream de audio"
-              description="AutoDJ / en vivo. Recomendado: control total y metadatos."
-            />
-            <ModeOption
-              active={settings.mode === "embed"}
-              onClick={() => update("mode", "embed")}
-              title="Código embed"
-              description="Pega el iframe de un reproductor externo."
-            />
-          </div>
-        </Field>
-      </Card>
+      <Section
+        title="Cómo suena"
+        description="Elige de dónde viene el audio."
+        bodyClassName="space-y-4"
+      >
+        <div className="grid gap-2 sm:grid-cols-2">
+          <ModeOption
+            active={settings.mode === "stream"}
+            onClick={() => update("mode", "stream")}
+            title="Stream de audio"
+            description="Recomendado. Control total y datos de la canción."
+          />
+          <ModeOption
+            active={settings.mode === "embed"}
+            onClick={() => update("mode", "embed")}
+            title="Código externo"
+            description="Pega el iframe de otro reproductor."
+          />
+        </div>
 
-      {settings.mode === "stream" ? (
-        <>
-          <Card className="space-y-4">
-            <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-              Identidad de la estación
-            </h2>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Nombre de la estación"
-                htmlFor="stationName"
-                hint="Se muestra cuando no hay metadatos."
-              >
-                <Input
-                  id="stationName"
-                  value={settings.stationName}
-                  onChange={(event) => update("stationName", event.target.value)}
-                  placeholder="Vive Fest Radio"
-                />
-              </Field>
-
-              <Field label="Eslogan" htmlFor="tagline">
-                <Input
-                  id="tagline"
-                  value={settings.tagline}
-                  onChange={(event) => update("tagline", event.target.value)}
-                  placeholder="La banda sonora del festival"
-                />
-              </Field>
-            </div>
-          </Card>
-
-          <Card className="space-y-4">
-            <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-              Servidor de streaming
-            </h2>
-
+        {settings.mode === "stream" ? (
+          <>
             <Field
-              label="URL del stream (HTTPS)"
+              label="Dirección del stream"
               htmlFor="streamUrl"
               required
               hint="Ej: https://tu-servidor.com/listen/vivefest/radio.mp3"
@@ -292,46 +255,15 @@ export function RadioForm() {
               />
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Proveedor"
-                hint="Define cómo se leen los metadatos de Now Playing."
-              >
-                <Select
-                  value={settings.provider}
-                  onChange={(event) =>
-                    update("provider", event.target.value as RadioProvider)
-                  }
-                >
-                  <option value="azuracast">AzuraCast</option>
-                  <option value="icecast">Zeno.fm / Icecast genérico</option>
-                </Select>
-              </Field>
-
-              <Field
-                label="URL de API Now Playing (opcional)"
-                htmlFor="nowPlayingUrl"
-                hint="AzuraCast: /api/nowplaying/{station} · Icecast: /status-json.xsl"
-              >
-                <Input
-                  id="nowPlayingUrl"
-                  type="url"
-                  value={settings.nowPlayingUrl}
-                  onChange={(event) => update("nowPlayingUrl", event.target.value)}
-                  placeholder="https://…/api/nowplaying/vivefest"
-                />
-              </Field>
-            </div>
-
-            <div className="rounded-[2px] border border-hairline bg-night/40 p-3">
+            <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="subtle"
                   onClick={testStream}
                   disabled={testStatus === "loading"}
                 >
-                  {testStatus === "loading" ? "Probando…" : "Probar stream"}
+                  {testStatus === "loading" ? "Probando…" : "Probar"}
                 </Button>
                 {testStatus !== "idle" && (
                   <Button type="button" variant="subtle" onClick={stopTest}>
@@ -358,39 +290,84 @@ export function RadioForm() {
                 </p>
               )}
             </div>
-          </Card>
-        </>
-      ) : (
-        <Card className="space-y-4">
-          <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-            Código embed
-          </h2>
+          </>
+        ) : (
           <Field
-            label="Iframe del reproductor"
+            label="Código del reproductor"
             htmlFor="embedCode"
             required
-            hint="Solo se permiten iframes https de reproductores conocidos (AzuraCast, Zeno.fm, Radio.co, SoundCloud, Spotify…)."
+            hint="Solo iframes https de reproductores conocidos (AzuraCast, Zeno.fm, Radio.co, SoundCloud, Spotify…)."
           >
             <textarea
               id="embedCode"
-              rows={6}
+              rows={5}
               value={settings.embedCode}
               onChange={(event) => update("embedCode", event.target.value)}
-              placeholder={'<iframe src="https://…" width="100%" height="120" frameborder="0"></iframe>'}
-              className="w-full rounded-[2px] border border-hairline bg-night/60 px-3 py-2 font-mono text-[0.75rem] text-cream placeholder:text-muted/50 focus:border-coral/50 focus:outline-none focus:ring-2 focus:ring-coral/15"
+              placeholder={'<iframe src="https://…" width="100%" height="120"></iframe>'}
+              className="w-full rounded-xl border border-hairline bg-night/60 px-3 py-2 font-mono text-[0.75rem] text-cream placeholder:text-muted/50 focus:border-coral/50 focus:outline-none focus:ring-2 focus:ring-coral/15"
             />
           </Field>
-        </Card>
-      )}
+        )}
+      </Section>
 
-      <Card className="space-y-3">
-        <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-          Respaldo visual
-        </h2>
+      <Section title="Nombre de la estación" bodyClassName="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nombre" htmlFor="stationName" hint="Se muestra si no hay datos de la canción.">
+            <Input
+              id="stationName"
+              value={settings.stationName}
+              onChange={(event) => update("stationName", event.target.value)}
+              placeholder="Vive Fest Radio"
+            />
+          </Field>
+
+          <Field label="Eslogan" htmlFor="tagline">
+            <Input
+              id="tagline"
+              value={settings.tagline}
+              onChange={(event) => update("tagline", event.target.value)}
+              placeholder="La banda sonora del festival"
+            />
+          </Field>
+        </div>
+      </Section>
+
+      <Advanced label="Datos de la canción y respaldo">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Proveedor"
+            hint="Define cómo se leen los datos de la canción."
+          >
+            <Select
+              value={settings.provider}
+              onChange={(event) =>
+                update("provider", event.target.value as RadioProvider)
+              }
+            >
+              <option value="azuracast">AzuraCast</option>
+              <option value="icecast">Zeno.fm / Icecast genérico</option>
+            </Select>
+          </Field>
+
+          <Field
+            label="Dirección de datos (opcional)"
+            htmlFor="nowPlayingUrl"
+            hint="AzuraCast: /api/nowplaying/{station} · Icecast: /status-json.xsl"
+          >
+            <Input
+              id="nowPlayingUrl"
+              type="url"
+              value={settings.nowPlayingUrl}
+              onChange={(event) => update("nowPlayingUrl", event.target.value)}
+              placeholder="https://…/api/nowplaying/vivefest"
+            />
+          </Field>
+        </div>
+
         <Field
           label="Imagen de respaldo"
           htmlFor="fallbackArtwork"
-          hint="Se muestra cuando no hay carátula. Por defecto, el logo de Vive Fest MX."
+          hint="Se muestra cuando no hay carátula. Por defecto, el logo."
         >
           <Input
             id="fallbackArtwork"
@@ -399,23 +376,25 @@ export function RadioForm() {
             placeholder="/images/logo.jpg"
           />
         </Field>
-      </Card>
+      </Advanced>
 
       {error && (
-        <p className="rounded-[2px] border border-coral/30 bg-coral/10 px-4 py-3 text-[0.8rem] text-coral">
+        <p className="rounded-xl border border-coral/30 bg-coral/10 px-4 py-3 text-[0.8rem] text-coral">
           {error}
         </p>
       )}
       {message && (
-        <p className="rounded-[2px] border border-mango/30 bg-mango/10 px-4 py-3 text-[0.8rem] text-mango">
+        <p className="rounded-xl border border-mango/30 bg-mango/10 px-4 py-3 text-[0.8rem] text-mango">
           {message}
         </p>
       )}
 
-      <div className="flex gap-2">
-        <Button type="button" onClick={handleSave} disabled={saving}>
-          {saving ? "Guardando…" : "Guardar configuración"}
-        </Button>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-night/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-end gap-3 px-4 py-3 sm:px-6">
+          <Button type="button" onClick={handleSave} disabled={saving}>
+            {saving ? "Guardando…" : "Guardar cambios"}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -436,7 +415,7 @@ function ModeOption({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-[2px] border p-3 text-left transition ${
+      className={`rounded-xl border p-3 text-left transition ${
         active
           ? "border-coral/50 bg-coral/10"
           : "border-hairline bg-night/40 hover:border-hairline-strong"

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -41,34 +40,22 @@ export default function EditPostPage() {
     };
   }, [id]);
 
-  return (
-    <div className="space-y-5">
-      <div>
-        <Link
-          href="/admin"
-          className="text-[0.72rem] text-muted transition hover:text-cream"
-        >
-          ← Volver a notas
-        </Link>
-        <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-cream">
-          Editar nota
-        </h1>
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="skeleton h-24 rounded-2xl" />
+        <div className="skeleton h-64 rounded-2xl" />
       </div>
+    );
+  }
 
-      {loading && (
-        <div className="space-y-3">
-          <div className="skeleton h-32 rounded-[2px]" />
-          <div className="skeleton h-64 rounded-[2px]" />
-        </div>
-      )}
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-coral/30 bg-coral/10 px-4 py-3 text-[0.8rem] text-coral">
+        {error}
+      </div>
+    );
+  }
 
-      {error && (
-        <p className="rounded-[2px] border border-coral/30 bg-coral/10 px-4 py-3 text-sm text-coral">
-          {error}
-        </p>
-      )}
-
-      {post && <PostForm post={post} />}
-    </div>
-  );
+  return post ? <PostForm post={post} /> : null;
 }

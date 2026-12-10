@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 
-import { Button } from "./ui";
 import { requestRevalidate, seedDemoContent } from "@/lib/admin-api";
 
 /**
- * Carga las 6 notas de prueba y la configuracion de radio de ejemplo.
+ * Carga las notas de ejemplo y la configuracion de radio de prueba.
  * Usa IDs fijos, asi que se puede pulsar varias veces sin duplicar nada.
+ *
+ * Vive al pie de la lista, como enlace discreto: es una herramienta de puesta
+ * en marcha, no algo que el editor use a diario.
  */
 export function SeedButton({ onDone }: { onDone?: () => void }) {
   const [loading, setLoading] = useState(false);
@@ -16,7 +18,7 @@ export function SeedButton({ onDone }: { onDone?: () => void }) {
 
   const handleSeed = async () => {
     const confirmed = window.confirm(
-      "Se cargarán 6 notas de ejemplo y una configuración de radio de prueba.\n\nSi ya existen, se actualizan (no se duplican). ¿Continuar?",
+      "Se cargarán las notas de ejemplo y una configuración de radio de prueba.\n\nSi ya existen, se actualizan (no se duplican). ¿Continuar?",
     );
     if (!confirmed) return;
 
@@ -28,7 +30,7 @@ export function SeedButton({ onDone }: { onDone?: () => void }) {
       const result = await seedDemoContent();
       await requestRevalidate();
       setMessage(
-        `${result.posts} notas cargadas${result.radio ? " y radio de prueba configurada" : ""}.`,
+        `${result.posts} notas cargadas${result.radio ? " y radio configurada" : ""}.`,
       );
       onDone?.();
     } catch (err) {
@@ -43,12 +45,17 @@ export function SeedButton({ onDone }: { onDone?: () => void }) {
   };
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <Button variant="ghost" onClick={handleSeed} disabled={loading}>
-        {loading ? "Cargando…" : "Cargar notas de prueba"}
-      </Button>
-      {message && <p className="text-[0.68rem] text-mango">{message}</p>}
-      {error && <p className="text-[0.68rem] text-coral">{error}</p>}
+    <div className="text-right">
+      <button
+        type="button"
+        onClick={handleSeed}
+        disabled={loading}
+        className="text-[0.7rem] text-muted/70 underline decoration-dotted underline-offset-4 transition hover:text-cream disabled:opacity-50"
+      >
+        {loading ? "Cargando…" : "Cargar notas de ejemplo"}
+      </button>
+      {message && <p className="mt-1 text-[0.68rem] text-mango">{message}</p>}
+      {error && <p className="mt-1 text-[0.68rem] text-coral">{error}</p>}
     </div>
   );
 }

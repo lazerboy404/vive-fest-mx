@@ -1,11 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { ImageField } from "./image-field";
 import { RichEditor } from "./rich-editor";
-import { Button, Card, Field, Input, Select, Switch, Textarea } from "./ui";
+import {
+  Advanced,
+  Button,
+  Field,
+  Input,
+  PageHeader,
+  Section,
+  Select,
+  Switch,
+  Textarea,
+} from "./ui";
 import {
   createPost,
   isSlugTaken,
@@ -54,7 +65,7 @@ export function PostForm({ post }: { post?: Post }) {
 
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [tagsText, setTagsText] = useState(post?.tags.join(", ") ?? "");
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<"draft" | "published" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -73,14 +84,13 @@ export function PostForm({ post }: { post?: Post }) {
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const validate = (): string | null => {
-    if (!form.title.trim()) return "El título es obligatorio.";
-    if (!form.slug.trim()) return "El slug es obligatorio.";
-    if (!form.excerpt.trim()) return "Agrega un extracto corto.";
+    if (!form.title.trim()) return "Falta el título.";
+    if (!form.excerpt.trim()) return "Falta el resumen corto.";
     if (form.excerpt.length > 220)
-      return "El extracto no debe pasar de 220 caracteres.";
+      return "El resumen no debe pasar de 220 caracteres.";
     if (!form.coverImage.trim()) return "Falta la imagen de portada.";
     if (!form.content.trim() || form.content === "<p></p>")
-      return "La nota está vacía.";
+      return "La nota está vacía: escribe el contenido.";
     return null;
   };
 
@@ -94,13 +104,13 @@ export function PostForm({ post }: { post?: Post }) {
       return;
     }
 
-    setSaving(true);
+    setSaving(status === "published" ? "published" : "draft");
     try {
       const slug = slugify(form.slug || form.title);
       const taken = await isSlugTaken(slug, post?.id);
       if (taken) {
-        setError("Ese slug ya está en uso. Cambia el título o el slug.");
-        setSaving(false);
+        setError("Esa dirección ya está en uso. Cambia el título.");
+        setSaving(null);
         return;
       }
 
@@ -121,12 +131,16 @@ export function PostForm({ post }: { post?: Post }) {
       }
 
       await requestRevalidate();
-      setSavedMessage(
-        status === "published" ? "Publicada. Ya está en el sitio." : "Borrador guardado.",
-      );
-      router.refresh();
 
-      if (!isEdit) {
+      if (isEdit) {
+        setForm((prev) => ({ ...prev, status }));
+        setSavedMessage(
+          status === "published"
+            ? "Publicada. Ya está en el sitio."
+            : "Guardada como borrador.",
+        );
+        router.refresh();
+      } else {
         router.push("/admin");
       }
     } catch (err) {
@@ -136,15 +150,35 @@ export function PostForm({ post }: { post?: Post }) {
           : "No se pudo guardar la nota.",
       );
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
+  const isPublished = form.status === "published";
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-      {/* Columna principal */}
-      <div className="space-y-4">
-        <Card className="space-y-4">
+    <div className="space-y-5 pb-24">
+      <PageHeader
+        title={isEdit ? "Editar nota" : "Nueva nota"}
+        description={
+          isEdit
+            ? isPublished
+              ? "Esta nota está publicada. Los cambios se ven al guardar."
+              : "Esta nota es un borrador. Nadie la ve todavía."
+            : "Llena el título, el resumen y el contenido. Con eso alcanza."
+        }
+        actions={
+          <Link
+            href="/admin"
+            className="rounded-full border border-hairline px-3 py-1.5 text-[0.72rem] font-medium text-muted transition hover:text-cream"
+          >
+            Volver
+          </Link>
+        }
+      />
+
+      <Section title="Lo esencial">
+        <div className="space-y-4">
           <Field label="Título" htmlFor="title" required>
             <Input
               id="title"
@@ -156,187 +190,175 @@ export function PostForm({ post }: { post?: Post }) {
           </Field>
 
           <Field
-            label="Slug (URL)"
-            htmlFor="slug"
-            hint={`Se verá como /nota/${form.slug || "tu-nota"}`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="shrink-0 rounded-lg border border-hairline bg-night/60 px-2 py-2 text-[0.72rem] text-muted">
-                /nota/
-              </span>
-              <Input
-                id="slug"
-                value={form.slug}
-                onChange={(event) => {
-                  setSlugTouched(true);
-                  update("slug", slugify(event.target.value));
-                }}
-                placeholder="vive-latino-cartel-2026"
-              />
-              {slugTouched && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSlugTouched(false);
-                    update("slug", slugify(form.title));
-                  }}
-                  className="shrink-0 text-[0.68rem] text-muted underline transition hover:text-cream"
-                >
-                  Auto
-                </button>
-              )}
-            </div>
-          </Field>
-
-          <Field
-            label="Extracto corto"
+            label="Resumen corto"
             htmlFor="excerpt"
             required
-            hint={`${form.excerpt.length}/220 caracteres. Aparece en el feed y en Google.`}
+            hint={`${form.excerpt.length}/220 · Es lo que se lee en la portada y en Google.`}
           >
             <Textarea
               id="excerpt"
-              rows={3}
+              rows={2}
               value={form.excerpt}
               onChange={(event) => update("excerpt", event.target.value)}
               maxLength={220}
               placeholder="Una o dos frases que inviten a leer."
             />
           </Field>
-        </Card>
 
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-              Contenido
-            </h2>
-            <span className="text-[0.68rem] text-muted">
-              {readingTime} min de lectura
-            </span>
-          </div>
-          <RichEditor
-            value={form.content}
-            onChange={(html) => update("content", html)}
-          />
-        </Card>
-      </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Sección" required>
+              <Select
+                value={form.category}
+                onChange={(event) =>
+                  update("category", event.target.value as PostInput["category"])
+                }
+              >
+                {CATEGORIES.map((category) => (
+                  <option key={category.slug} value={category.slug}>
+                    {category.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
 
-      {/* Columna lateral */}
-      <div className="space-y-4">
-        <Card className="space-y-3">
-          <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-            Publicación
-          </h2>
-
-          <Field label="Estado">
-            <Select
-              value={form.status}
-              onChange={(event) =>
-                update("status", event.target.value as PostInput["status"])
-              }
-            >
-              <option value="draft">Borrador</option>
-              <option value="published">Publicado</option>
-            </Select>
-          </Field>
-
-          <Switch
-            checked={form.featured}
-            onChange={(value) => update("featured", value)}
-            label="Destacar en el Hero"
-            description="La nota destacada más reciente ocupa la portada."
-          />
-
-          {error && (
-            <p className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-[0.74rem] leading-relaxed text-coral">
-              {error}
-            </p>
-          )}
-          {savedMessage && (
-            <p className="rounded-xl border border-mango/30 bg-mango/10 px-3 py-2 text-[0.74rem] text-mango">
-              {savedMessage}
-            </p>
-          )}
-
-          <div className="flex flex-col gap-2 pt-1">
-            <Button
-              type="button"
-              onClick={() => handleSave("published")}
-              disabled={saving}
-            >
-              {saving ? "Guardando…" : isEdit ? "Guardar y publicar" : "Publicar"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => handleSave("draft")}
-              disabled={saving}
-            >
-              Guardar como borrador
-            </Button>
-          </div>
-        </Card>
-
-        <Card className="space-y-4">
-          <h2 className="font-display text-[0.95rem] font-semibold text-cream">
-            Metadatos
-          </h2>
-
-          <Field label="Categoría" required>
-            <Select
-              value={form.category}
-              onChange={(event) =>
-                update("category", event.target.value as PostInput["category"])
-              }
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category.slug} value={category.slug}>
-                  {category.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field label="Autor" htmlFor="author">
-            <Input
-              id="author"
-              value={form.author}
-              onChange={(event) => update("author", event.target.value)}
-              placeholder="Redacción Vive Fest"
-            />
-          </Field>
-
-          <Field
-            label="Etiquetas"
-            htmlFor="tags"
-            hint="Separadas por coma. Ej: Vive Latino, CDMX"
-          >
-            <Input
-              id="tags"
-              value={tagsText}
-              onChange={(event) => setTagsText(event.target.value)}
-              placeholder="Vive Latino, Foro Sol"
-            />
-          </Field>
-        </Card>
-
-        <Card>
-          <ImageField
-            value={form.coverImage}
-            onChange={(url) => update("coverImage", url)}
-            hint="Pega una URL o sube a Cloudinary. Se recomienda 1600×1000 px."
-          />
-          <div className="mt-3">
-            <Field label="Texto alternativo" htmlFor="alt">
+            <Field label="Autor" htmlFor="author">
               <Input
-                id="alt"
-                value={form.coverImageAlt}
-                onChange={(event) => update("coverImageAlt", event.target.value)}
-                placeholder="Describe la imagen"
+                id="author"
+                value={form.author}
+                onChange={(event) => update("author", event.target.value)}
+                placeholder="Redacción Vive Fest"
               />
             </Field>
           </div>
-        </Card>
+        </div>
+      </Section>
+
+      <Section
+        title="Contenido"
+        description={`${readingTime} min de lectura`}
+        bodyClassName="pt-3"
+      >
+        <RichEditor
+          value={form.content}
+          onChange={(html) => update("content", html)}
+        />
+      </Section>
+
+      <Section title="Imagen de portada">
+        <ImageField
+          value={form.coverImage}
+          onChange={(url) => update("coverImage", url)}
+          label="Portada"
+          hint="Pega una URL o sube un archivo. Horizontal, mínimo 1200 px de ancho."
+        />
+        <div className="mt-3">
+          <Field label="Descripción de la imagen" htmlFor="alt">
+            <Input
+              id="alt"
+              value={form.coverImageAlt}
+              onChange={(event) => update("coverImageAlt", event.target.value)}
+              placeholder="Escenario principal de noche"
+            />
+          </Field>
+        </div>
+      </Section>
+
+      <Advanced label="Opciones avanzadas">
+        <Field
+          label="Dirección de la nota"
+          htmlFor="slug"
+          hint={`Se verá como /nota/${form.slug || "tu-nota"}`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 rounded-lg border border-hairline bg-night/60 px-2 py-2 text-[0.72rem] text-muted">
+              /nota/
+            </span>
+            <Input
+              id="slug"
+              value={form.slug}
+              onChange={(event) => {
+                setSlugTouched(true);
+                update("slug", slugify(event.target.value));
+              }}
+              placeholder="vive-latino-cartel-2026"
+            />
+            {slugTouched && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSlugTouched(false);
+                  update("slug", slugify(form.title));
+                }}
+                className="shrink-0 text-[0.68rem] text-muted underline transition hover:text-cream"
+              >
+                Auto
+              </button>
+            )}
+          </div>
+        </Field>
+
+        <Field
+          label="Etiquetas"
+          htmlFor="tags"
+          hint="Separadas por coma. Solo ayudan a buscar dentro del panel."
+        >
+          <Input
+            id="tags"
+            value={tagsText}
+            onChange={(event) => setTagsText(event.target.value)}
+            placeholder="Vive Latino, Foro Sol"
+          />
+        </Field>
+
+        <Switch
+          checked={form.featured}
+          onChange={(value) => update("featured", value)}
+          label="Poner en la portada"
+          description="La nota destacada más reciente ocupa el bloque grande de inicio."
+        />
+      </Advanced>
+
+      {error && (
+        <p className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2.5 text-[0.78rem] leading-relaxed text-coral">
+          {error}
+        </p>
+      )}
+      {savedMessage && (
+        <p className="rounded-xl border border-mango/30 bg-mango/10 px-3 py-2.5 text-[0.78rem] text-mango">
+          {savedMessage}
+        </p>
+      )}
+
+      {/* Barra de guardado: una accion principal, una secundaria. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-night/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <span className="hidden text-[0.72rem] text-muted sm:block">
+            {isPublished ? "Publicada" : "Borrador sin publicar"}
+          </span>
+          <div className="flex w-full gap-2 sm:w-auto">
+            <Button
+              type="button"
+              variant="ghost"
+              className="flex-1 sm:flex-none"
+              onClick={() => handleSave("draft")}
+              disabled={saving !== null}
+            >
+              {saving === "draft" ? "Guardando…" : "Guardar borrador"}
+            </Button>
+            <Button
+              type="button"
+              className="flex-1 sm:flex-none"
+              onClick={() => handleSave("published")}
+              disabled={saving !== null}
+            >
+              {saving === "published"
+                ? "Publicando…"
+                : isPublished
+                  ? "Guardar cambios"
+                  : "Publicar"}
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   );
