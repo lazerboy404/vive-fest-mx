@@ -343,9 +343,65 @@ export function RadioForm() {
 
       <Section
         title="¿Qué va a sonar en la radio?"
-        description="Pega el enlace y se configura solo. No necesitas saber de código."
+        description="Elige la fuente y pega el enlace. No necesitas saber de código."
         bodyClassName="space-y-6"
       >
+        {/* Selector de fuente: emisora propia o reproductor de Spotify */}
+        <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
+          <div>
+            <p className="text-[0.9rem] font-semibold text-cream">
+              Fuente de la radio
+            </p>
+            <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
+              Decide qué se muestra en la barra de abajo del sitio.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => update("mode", "stream")}
+              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                settings.mode === "stream"
+                  ? "border-coral/60 bg-coral/10"
+                  : "border-hairline bg-night/50 hover:border-white/20"
+              }`}
+            >
+              <span className="block text-[0.8rem] font-semibold text-cream">
+                Mi emisora (stream de audio)
+              </span>
+              <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-muted">
+                Suena sola al abrir el sitio. Necesita la URL del stream.
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => update("mode", "embed")}
+              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                settings.mode === "embed"
+                  ? "border-coral/60 bg-coral/10"
+                  : "border-hairline bg-night/50 hover:border-white/20"
+              }`}
+            >
+              <span className="block text-[0.8rem] font-semibold text-cream">
+                Reproductor de Spotify
+              </span>
+              <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-muted">
+                Muestra el embed oficial. El visitante da play una vez.
+              </span>
+            </button>
+          </div>
+          {settings.mode === "stream" && !settings.streamUrl.trim() && (
+            <p className="text-[0.72rem] leading-relaxed text-coral">
+              Falta la URL del stream. Pega una abajo o cambia a Spotify.
+            </p>
+          )}
+          {settings.mode === "embed" && !settings.embedCode.trim() && (
+            <p className="text-[0.72rem] leading-relaxed text-coral">
+              Falta el enlace de Spotify. Pégalo abajo y dale a «Usar este
+              enlace».
+            </p>
+          )}
+        </div>
         {/* Opción A: enlace de Spotify, YouTube o SoundCloud */}
         <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
           <div>

@@ -59,7 +59,7 @@ export interface Post {
   updatedAt: string | null;
 }
 
-export type RadioMode = "stream" | "embed";
+export type RadioMode = "stream" | "embed" | "spotify";
 export type RadioProvider = "azuracast" | "icecast";
 
 export interface RadioSettings {
@@ -73,6 +73,8 @@ export interface RadioSettings {
   embedCode: string;
   /** Opcional: URL de la caratula por defecto si el proveedor no la entrega. */
   fallbackArtwork: string;
+  /** Modo spotify: id de la playlist/album/track (sin el prefijo open.spotify.com). */
+  spotifyUri: string;
   updatedAt: string | null;
 }
 
@@ -95,5 +97,6 @@ export const DEFAULT_RADIO_SETTINGS: RadioSettings = {
   nowPlayingUrl: "",
   embedCode: "",
   fallbackArtwork: "/images/logo.jpg",
+  spotifyUri: "",
   updatedAt: null,
 };

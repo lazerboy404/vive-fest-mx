@@ -62,7 +62,7 @@ export function RadioBar() {
     return (
       <>
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50">
-          <div className="pointer-events-auto mx-auto max-w-6xl rounded-t-[var(--radius-panel)] border-t border-white/12 bg-night/72 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_-8px_40px_-12px_rgba(0,0,0,0.7)]">
+          <div className="pointer-events-auto mx-auto max-w-6xl overflow-hidden rounded-t-[var(--radius-panel)] border-t border-white/12 bg-night/72 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_-8px_40px_-12px_rgba(0,0,0,0.7)]">
             <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-coral" />
@@ -80,7 +80,7 @@ export function RadioBar() {
             </div>
             {!isMinimized && (
               <div
-                className="radio-embed h-20 overflow-hidden [&_iframe]:-mt-3 [&_iframe]:block [&_iframe]:h-[92px] [&_iframe]:w-full [&_iframe]:border-0"
+                className="radio-embed h-[88px] overflow-hidden sm:h-[80px] lg:h-[76px] [&_iframe]:-mt-[34px] [&_iframe]:block [&_iframe]:h-[152px] [&_iframe]:sm:-mt-[34px] [&_iframe]:sm:h-[152px] [&_iframe]:lg:-mt-[52px] [&_iframe]:lg:h-[152px] [&_iframe]:w-[calc(100%+2px)] [&_iframe]:-ml-px [&_iframe]:border-0 [&_iframe]:[border-radius:0]"
                 dangerouslySetInnerHTML={{ __html: embedHtml }}
               />
             )}

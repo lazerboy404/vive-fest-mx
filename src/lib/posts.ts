@@ -77,7 +77,9 @@ export function normalizeRadioSettings(
   raw: Record<string, unknown> | null,
 ): RadioSettings {
   if (!raw) return DEFAULT_RADIO_SETTINGS;
-  const mode = asString(raw.mode, "stream") === "embed" ? "embed" : "stream";
+  const modeRaw = asString(raw.mode, "stream");
+  const mode =
+    modeRaw === "embed" || modeRaw === "spotify" ? modeRaw : "stream";
   const provider =
     asString(raw.provider, "azuracast") === "icecast" ? "icecast" : "azuracast";
 
@@ -92,6 +94,7 @@ export function normalizeRadioSettings(
     embedCode: asString(raw.embedCode),
     fallbackArtwork:
       asString(raw.fallbackArtwork) || DEFAULT_RADIO_SETTINGS.fallbackArtwork,
+    spotifyUri: asString(raw.spotifyUri),
     updatedAt: toIso(raw.updatedAt),
   };
 }
