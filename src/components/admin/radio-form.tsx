@@ -177,10 +177,11 @@ export function RadioForm() {
     setTestMessage(null);
   };
 
-  /** Convierte la URL pegada (Spotify/YouTube/SoundCloud) en el reproductor de la radio. */
+  /** Convierte la URL pegada (Spotify/YouTube/SoundCloud) en el reproductor y la guarda. */
   const applyPlayerUrl = async () => {
     setPlayerError(null);
     setPlayerBusy(true);
+    setMessage(null);
     try {
       const iframe = await urlToIframe(playerUrl);
       if (!iframe) {
@@ -189,10 +190,18 @@ export function RadioForm() {
         );
         return;
       }
-      update("embedCode", iframe);
-      update("mode", "embed");
-      setMessage("Reproductor configurado. Guarda los cambios para verlo en el sitio.");
-      setPlayerUrl("");
+      const next: RadioSettings = {
+        ...settings,
+        embedCode: iframe,
+        mode: "embed",
+      };
+      setSettings(next);
+      // Guardamos de una vez: el usuario no debería tener que pulsar «Guardar cambios».
+      const saved = await persistWith(next);
+      if (saved) {
+        setMessage("✓ Reproductor configurado y guardado. Ya se ve en el sitio.");
+        setPlayerUrl("");
+      }
     } finally {
       setPlayerBusy(false);
     }
@@ -279,41 +288,50 @@ export function RadioForm() {
     };
   }, []);
 
-  const handleSave = async () => {
+  /** Guarda una configuración dada. Devuelve true si salió bien. */
+  const persistWith = async (target: RadioSettings): Promise<boolean> => {
     setError(null);
     setMessage(null);
 
-    if (settings.mode === "stream") {
-      if (!settings.streamUrl.trim()) {
+    if (target.mode === "stream") {
+      if (!target.streamUrl.trim()) {
         setError("Falta la dirección del stream.");
-        return;
+        return false;
       }
-      if (!streamIsHttps) {
-        setError("La dirección del stream debe ser https:// para funcionar en Vercel.");
-        return;
+      if (!/^https:\/\//i.test(target.streamUrl.trim())) {
+        setError(
+          "La dirección del stream debe ser https:// para funcionar en Vercel.",
+        );
+        return false;
       }
     }
 
-    if (settings.mode === "embed" && !settings.embedCode.trim()) {
+    if (target.mode === "embed" && !target.embedCode.trim()) {
       setError("Pega el código del reproductor externo.");
-      return;
+      return false;
     }
 
     setSaving(true);
     try {
-      const { updatedAt: _updatedAt, ...payload } = settings;
+      const { updatedAt: _updatedAt, ...payload } = target;
       await saveRadioSettings(payload);
       await requestRevalidate();
-      setMessage("Guardado. Recarga el sitio para ver la barra.");
+      return true;
     } catch (err) {
       setError(
         err instanceof Error
           ? `No se pudo guardar: ${err.message}`
           : "No se pudo guardar la configuración.",
       );
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    const ok = await persistWith(settings);
+    if (ok) setMessage("Guardado. Recarga el sitio para ver la barra.");
   };
 
   if (loading) {
@@ -429,7 +447,7 @@ export function RadioForm() {
               onClick={applyPlayerUrl}
               disabled={playerBusy || !playerUrl.trim()}
             >
-              {playerBusy ? "Procesando…" : "Usar este enlace"}
+              {playerBusy ? "Guardando…" : "Usar y guardar"}
             </Button>
           </div>
           {playerError && (
