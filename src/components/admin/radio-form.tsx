@@ -106,7 +106,7 @@ async function urlToIframe(raw: string): Promise<string | null> {
     if (!id || !["track", "album", "playlist", "episode", "show"].includes(type)) {
       return null;
     }
-    return `<iframe src="https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0" width="100%" height="152" style="border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" loading="lazy" title="Spotify"></iframe>`;
+    return `<iframe src="https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0&autoplay=1" width="100%" height="152" style="border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" loading="lazy" title="Spotify"></iframe>`;
   }
 
   if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
