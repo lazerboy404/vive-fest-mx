@@ -78,6 +78,25 @@ export function sanitizeArticleHtml(dirty: string): string {
     allowedSchemes: ["http", "https", "mailto"],
     allowedSchemesByTag: { img: ["http", "https", "data"] },
     transformTags: {
+      // Nodo htmlEmbed del editor: el atributo guarda el iframe ya validado;
+      // se deja pasar solo si el host sigue en la lista.
+      div: (tagName, attribs) => {
+        const rawHtml = attribs["data-embed-html"];
+        if (!rawHtml) return { tagName, attribs };
+        const match = /<iframe[^>]+src="([^"]+)"/.exec(rawHtml);
+        if (!match) return { tagName, attribs };
+        let host = "";
+        try {
+          host = new URL(match[1]).hostname.toLowerCase();
+        } catch {
+          host = "";
+        }
+        const allowed = ALLOWED_IFRAME_HOSTS.some(
+          (h) => host === h || host.endsWith(`.${h}`),
+        );
+        if (!allowed) return { tagName: "span", attribs: {} };
+        return { tagName, attribs };
+      },
       a: (tagName, attribs) => ({
         tagName,
         attribs: {

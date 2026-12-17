@@ -1,11 +1,14 @@
 "use client";
 
+import { Node } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useState } from "react";
+
+
 
 /**
  * Editor de texto enriquecido (Tiptap).
@@ -23,6 +26,69 @@ interface RichEditorProps {
   onChange: (html: string) => void;
 }
 
+/**
+ * Nodo atómico que acepta HTML crudo validado (embeds de reproductores) y lo
+ * renderiza tal cual. El div/iframe suelto no existe en el esquema de Tiptap,
+ * por eso se descargaba en silencio; aquí entra al documento y se guarda.
+ * buildEmbed() valida el host antes de construir el frame, así que no se
+ * puede inyectar HTML arbitrario.
+ */
+const HtmlEmbed = Node.create({
+  name: "htmlEmbed",
+  group: "block",
+  atom: true,
+
+  addAttributes() {
+    return {
+      src: { default: null },
+      ratio: { default: "video" },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: "div.embed-frame",
+        getAttrs: (element) => {
+          const el = element as HTMLElement;
+          const iframe = el.querySelector("iframe");
+          if (!iframe) return false;
+          return {
+            src: iframe.getAttribute("src") ?? "",
+            ratio: el.getAttribute("data-ratio") ?? "video",
+          };
+        },
+      },
+    ];
+  },
+
+  renderHTML({ node }) {
+    const src = (node.attrs.src as string | null) ?? "";
+    return [
+      "div",
+      {
+        class: "embed-frame",
+        "data-ratio": node.attrs.ratio,
+      },
+      [
+        "iframe",
+        {
+          src,
+          allow:
+            "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share",
+          allowfullscreen: "true",
+          loading: "lazy",
+          title: "Embed",
+        },
+      ],
+    ];
+  },
+
+  renderText({ node }) {
+    return String(node.attrs.src ?? "");
+  },
+});
+
 export function RichEditor({ value, onChange }: RichEditorProps) {
   const [embedUrl, setEmbedUrl] = useState("");
   const [embedError, setEmbedError] = useState<string | null>(null);
@@ -35,6 +101,7 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
         codeBlock: false,
       }),
       Image.configure({ inline: false, allowBase64: false }),
+      HtmlEmbed,
       Link.configure({
         openOnClick: false,
         autolink: true,
@@ -84,13 +151,19 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
       return;
     }
 
-    editor
+    const inserted = editor
       .chain()
       .focus()
-      .insertContent(
-        `<div class="embed-frame" data-ratio="${embed.ratio}"><iframe src="${embed.src}" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy" title="Embed"></iframe></div><p></p>`,
-      )
+      .insertContent({
+        type: "htmlEmbed",
+        attrs: { src: embed.src, ratio: embed.ratio },
+      })
       .run();
+
+    if (!inserted) {
+      setEmbedError("No pude insertar el embed en el editor. Inténtalo de nuevo.");
+      return;
+    }
     setEmbedUrl("");
   };
 
