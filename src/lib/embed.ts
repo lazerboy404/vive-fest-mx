@@ -18,6 +18,8 @@ const ALLOWED_EMBED_HOSTS = [
   "w.soundcloud.com",
   "soundcloud.com",
   "open.spotify.com",
+  "www.instagram.com",
+  "instagram.com",
   "www.youtube.com",
   "youtube.com",
   "player.vimeo.com",
