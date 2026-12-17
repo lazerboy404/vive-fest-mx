@@ -220,7 +220,7 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
                 insertEmbed();
               }
             }}
-            placeholder="Pega URL de YouTube, Spotify, SoundCloud, Instagram o TikTok"
+                    placeholder="Pega el link: playlist de Spotify, video de YouTube, post de Instagram…"
             className="min-w-0 flex-1 rounded-lg border border-hairline bg-night/60 px-2.5 py-1.5 text-[0.75rem] text-cream placeholder:text-muted/60 focus:border-coral/50 focus:outline-none"
           />
           <button
