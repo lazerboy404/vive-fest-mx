@@ -26,24 +26,86 @@ import {
 
 type TestStatus = "idle" | "loading" | "ok" | "error";
 
+/**
+ * Extrae el primer enlace conocido de un texto pegado. Al copiar de la app de
+ * Spotify o de YouTube el portapapeles trae texto alrededor (título, "Escucha
+ * en…"), así que no basta con parsear el campo entero.
+ */
+function firstKnownUrl(raw: string): string | null {
+  const matches = raw.match(
+    /https?:\/\/[^\s"'<>()[\]]+/gi,
+  );
+  if (!matches) return null;
+  for (const candidate of matches) {
+    try {
+      const host = new URL(candidate).hostname
+        .replace(/^www\./, "")
+        .toLowerCase();
+      if (
+        host === "open.spotify.com" ||
+        host === "spotify.com" ||
+        host === "youtube.com" ||
+        host === "m.youtube.com" ||
+        host === "music.youtube.com" ||
+        host === "youtu.be" ||
+        host === "soundcloud.com" ||
+        host === "on.soundcloud.com"
+      ) {
+        return candidate.replace(/[.,;:)]+$/, "");
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 /** Convierte un enlace normal de Spotify/YouTube/SoundCloud en el iframe para la radio. */
-function urlToIframe(raw: string): string | null {
-  const url = raw.trim();
-  if (!url) return null;
+async function urlToIframe(raw: string): Promise<string | null> {
+  const found = firstKnownUrl(raw ?? "");
+  if (!found) return null;
   let parsed: URL;
   try {
-    parsed = new URL(url);
+    parsed = new URL(found);
   } catch {
     return null;
   }
   const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
 
-  if (host === "open.spotify.com") {
+  if (host === "spotify.link" || host === "spotify.com") {
+    // Link corto de compartir: hay que resolverlo para obtener el id real.
+    try {
+      const res = await fetch(parsed.toString(), { redirect: "follow" });
+      const finalUrl = new URL(res.url);
+      const fHost = finalUrl.hostname.replace(/^www\./, "").toLowerCase();
+      if (fHost === "open.spotify.com") {
+        parsed = finalUrl;
+      } else {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  if (host === "open.spotify.com" || host === "spotify.com") {
+    // Acepta open.spotify.com/playlist/ID, /intl-es/playlist/ID y spotify.link/xxx
     const parts = parsed.pathname.split("/").filter(Boolean);
-    const type = parts[0];
-    const id = parts[1];
-    if (!id || !["track", "album", "playlist", "episode", "show"].includes(type)) return null;
-    const kind = type === "track" || type === "episode" ? "audio" : "video";
+    let type = parts[0] ?? "";
+    let id = parts[1] ?? "";
+    if (!["track", "album", "playlist", "episode", "show"].includes(type)) {
+      // formato con prefijo de idioma: intl-es/playlist/ID
+      const idx = parts.findIndex((p) =>
+        ["track", "album", "playlist", "episode", "show"].includes(p),
+      );
+      if (idx >= 0) {
+        type = parts[idx];
+        id = parts[idx + 1] ?? "";
+      }
+    }
+    if (!id || !["track", "album", "playlist", "episode", "show"].includes(type)) {
+      return null;
+    }
     return `<iframe src="https://open.spotify.com/embed/${type}/${id}?utm_source=generator" width="100%" height="152" style="border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" loading="lazy" title="Spotify"></iframe>`;
   }
 
@@ -80,6 +142,7 @@ export function RadioForm() {
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [playerUrl, setPlayerUrl] = useState("");
   const [playerError, setPlayerError] = useState<string | null>(null);
+  const [playerBusy, setPlayerBusy] = useState(false);
   const testAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -115,19 +178,24 @@ export function RadioForm() {
   };
 
   /** Convierte la URL pegada (Spotify/YouTube/SoundCloud) en el reproductor de la radio. */
-  const applyPlayerUrl = () => {
+  const applyPlayerUrl = async () => {
     setPlayerError(null);
-    const iframe = urlToIframe(playerUrl);
-    if (!iframe) {
-      setPlayerError(
-        "No reconocí ese enlace. Sirven: open.spotify.com, youtube.com, youtu.be y soundcloud.com.",
-      );
-      return;
+    setPlayerBusy(true);
+    try {
+      const iframe = await urlToIframe(playerUrl);
+      if (!iframe) {
+        setPlayerError(
+          "No encontré un enlace válido ahí. Copia el link de Spotify, YouTube o SoundCloud (por ejemplo open.spotify.com/playlist/…) y vuelve a intentarlo.",
+        );
+        return;
+      }
+      update("embedCode", iframe);
+      update("mode", "embed");
+      setMessage("Reproductor configurado. Guarda los cambios para verlo en el sitio.");
+      setPlayerUrl("");
+    } finally {
+      setPlayerBusy(false);
     }
-    update("embedCode", iframe);
-    update("mode", "embed");
-    setMessage("Reproductor configurado. Guarda los cambios para verlo en el sitio.");
-    setPlayerUrl("");
   };
 
   const testStream = async () => {
@@ -298,8 +366,13 @@ export function RadioForm() {
               placeholder="Pega tu link: open.spotify.com/playlist/… · youtube.com/watch?v=… · soundcloud.com/…"
               className="flex-1"
             />
-            <Button type="button" variant="primary" onClick={applyPlayerUrl}>
-              Usar este enlace
+            <Button
+              type="button"
+              variant="primary"
+              onClick={applyPlayerUrl}
+              disabled={playerBusy || !playerUrl.trim()}
+            >
+              {playerBusy ? "Procesando…" : "Usar este enlace"}
             </Button>
           </div>
           {playerError && (
