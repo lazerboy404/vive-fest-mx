@@ -80,7 +80,7 @@ export function RadioBar() {
             </div>
             {!isMinimized && (
               <div
-                className="radio-embed [&_iframe]:block [&_iframe]:h-[120px] [&_iframe]:w-full [&_iframe]:border-0"
+                className="radio-embed overflow-hidden [&_iframe]:block [&_iframe]:h-[80px] [&_iframe]:min-h-[80px] [&_iframe]:w-full [&_iframe]:rounded-none [&_iframe]:border-0"
                 dangerouslySetInnerHTML={{ __html: embedHtml }}
               />
             )}

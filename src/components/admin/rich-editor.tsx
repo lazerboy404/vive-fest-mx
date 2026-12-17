@@ -399,7 +399,7 @@ function buildEmbed(
       const ratio =
         type === "track" || type === "episode" ? "audio" : "video";
       return {
-        src: `https://open.spotify.com/embed/${type}/${id}`,
+        src: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0`,
         ratio: ratio as "audio" | "video",
       };
     }
