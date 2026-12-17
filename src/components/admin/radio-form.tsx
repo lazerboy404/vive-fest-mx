@@ -13,6 +13,12 @@ import {
   Switch,
 } from "./ui";
 import {
+  MicrophoneIcon,
+  SoundCloudIcon,
+  SpotifyIcon,
+  YouTubeIcon,
+} from "./brand-icons";
+import {
   getRadioSettingsDoc,
   requestRevalidate,
   saveRadioSettings,
@@ -378,33 +384,55 @@ export function RadioForm() {
             <button
               type="button"
               onClick={() => update("mode", "stream")}
-              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+              className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 settings.mode === "stream"
                   ? "border-coral/60 bg-coral/10"
                   : "border-hairline bg-night/50 hover:border-white/20"
               }`}
             >
-              <span className="block text-[0.8rem] font-semibold text-cream">
-                Mi emisora (stream de audio)
+              <span
+                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  settings.mode === "stream"
+                    ? "bg-coral/20 text-coral"
+                    : "bg-white/5 text-muted"
+                }`}
+              >
+                <MicrophoneIcon className="h-4 w-4" />
               </span>
-              <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-muted">
-                Suena sola al abrir el sitio. Necesita la URL del stream.
+              <span className="min-w-0">
+                <span className="block text-[0.8rem] font-semibold text-cream">
+                  Mi emisora (stream de audio)
+                </span>
+                <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-muted">
+                  Suena sola al abrir el sitio. Necesita la URL del stream.
+                </span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => update("mode", "embed")}
-              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+              className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
                 settings.mode === "embed"
                   ? "border-coral/60 bg-coral/10"
                   : "border-hairline bg-night/50 hover:border-white/20"
               }`}
             >
-              <span className="block text-[0.8rem] font-semibold text-cream">
-                Reproductor de Spotify
+              <span
+                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  settings.mode === "embed"
+                    ? "bg-coral/20 text-coral"
+                    : "bg-white/5 text-muted"
+                }`}
+              >
+                <SpotifyIcon className="h-4 w-4" />
               </span>
-              <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-muted">
-                Muestra el embed oficial. El visitante da play una vez.
+              <span className="min-w-0">
+                <span className="block text-[0.8rem] font-semibold text-cream">
+                  Reproductor de Spotify
+                </span>
+                <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-muted">
+                  Muestra el embed oficial. El visitante da play una vez.
+                </span>
               </span>
             </button>
           </div>
@@ -423,24 +451,36 @@ export function RadioForm() {
         {/* Solo si la fuente elegida es el reproductor de Spotify */}
         {settings.mode === "embed" && (
         <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
-          <div>
-            <p className="text-[0.9rem] font-semibold text-cream">
-              Enlace de Spotify, YouTube o SoundCloud
-            </p>
-            <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
-              Para una playlist, un álbum, un video o un set. Se muestra el
-              reproductor oficial en la barra de radio.
-            </p>
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-coral/20 text-coral">
+              <SpotifyIcon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[0.9rem] font-semibold text-cream">
+                Enlace de Spotify, YouTube o SoundCloud
+              </p>
+              <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
+                Para una playlist, un álbum, un video o un set. Se muestra el
+                reproductor oficial en la barra de radio.
+              </p>
+            </div>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              id="playerUrl"
-              type="url"
-              value={playerUrl}
-              onChange={(event) => setPlayerUrl(event.target.value)}
-              placeholder="Pega tu link: open.spotify.com/playlist/… · youtube.com/watch?v=… · soundcloud.com/…"
-              className="flex-1"
-            />
+            <div className="relative flex-1">
+              <span className="pointer-events-none absolute left-3 top-1/2 flex -translate-y-1/2 items-center gap-2 text-muted">
+                <SpotifyIcon className="h-3.5 w-3.5" />
+                <YouTubeIcon className="h-3.5 w-3.5" />
+                <SoundCloudIcon className="h-3.5 w-3.5" />
+              </span>
+              <Input
+                id="playerUrl"
+                type="url"
+                value={playerUrl}
+                onChange={(event) => setPlayerUrl(event.target.value)}
+                placeholder="Pega el link: playlist, video o set…"
+                className="flex-1 pl-[4.75rem]"
+              />
+            </div>
             <Button
               type="button"
               variant="primary"
@@ -467,14 +507,19 @@ export function RadioForm() {
         {/* Solo si la fuente elegida es tu emisora */}
         {settings.mode === "stream" && (
         <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
-          <div>
-            <p className="text-[0.9rem] font-semibold text-cream">
-              URL del stream de tu emisora
-            </p>
-            <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
-              El enlace de Zeno.fm, AzuraCast o tu propio servidor. Debe
-              terminar en .mp3, .aac o .m3u8.
-            </p>
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-coral/20 text-coral">
+              <MicrophoneIcon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[0.9rem] font-semibold text-cream">
+                URL del stream de tu emisora
+              </p>
+              <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
+                El enlace de Zeno.fm, AzuraCast o tu propio servidor. Debe
+                terminar en .mp3, .aac o .m3u8.
+              </p>
+            </div>
           </div>
           <Field
             label="Pegar URL de stream de radio"
@@ -486,14 +531,19 @@ export function RadioForm() {
                 : null
             }
           >
-            <Input
-              id="streamUrl"
-              type="url"
-              value={settings.streamUrl}
-              onChange={(event) => update("streamUrl", event.target.value)}
-              placeholder="https://…/radio.mp3"
-              className={streamIsHttp ? "border-coral/60" : ""}
-            />
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+                <MicrophoneIcon className="h-3.5 w-3.5" />
+              </span>
+              <Input
+                id="streamUrl"
+                type="url"
+                value={settings.streamUrl}
+                onChange={(event) => update("streamUrl", event.target.value)}
+                placeholder="https://stream.zeno.fm/xxxxx · https://tu-servidor.com/radio.mp3"
+                className={`pl-8 ${streamIsHttp ? "border-coral/60" : ""}`}
+              />
+            </div>
           </Field>
           <div className="flex flex-wrap items-center gap-2">
             <Button
