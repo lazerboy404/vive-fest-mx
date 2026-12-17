@@ -106,13 +106,13 @@ async function urlToIframe(raw: string): Promise<string | null> {
     if (!id || !["track", "album", "playlist", "episode", "show"].includes(type)) {
       return null;
     }
-    return `<iframe src="https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0" width="100%" height="152" style="border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" loading="lazy" title="Spotify"></iframe>`;
+    return `<iframe src="https://open.spotify.com/embed/${type}/${id}?utm_source=generator&theme=0" style="border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" loading="lazy" title="Spotify"></iframe>`;
   }
 
   if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
     const v = parsed.searchParams.get("v");
     if (v) {
-      return `<iframe src="https://www.youtube.com/embed/${v}" width="100%" height="152" style="border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="YouTube"></iframe>`;
+      return `<iframe src="https://www.youtube.com/embed/${v}" style="border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="YouTube"></iframe>`;
     }
     return null;
   }
@@ -120,7 +120,7 @@ async function urlToIframe(raw: string): Promise<string | null> {
   if (host === "youtu.be") {
     const id = parsed.pathname.split("/").filter(Boolean)[0];
     if (!id) return null;
-    return `<iframe src="https://www.youtube.com/embed/${id}" width="100%" height="152" style="border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="YouTube"></iframe>`;
+    return `<iframe src="https://www.youtube.com/embed/${id}" style="border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="YouTube"></iframe>`;
   }
 
   if (host === "soundcloud.com") {
