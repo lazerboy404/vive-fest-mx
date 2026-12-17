@@ -402,7 +402,8 @@ export function RadioForm() {
             </p>
           )}
         </div>
-        {/* Opción A: enlace de Spotify, YouTube o SoundCloud */}
+        {/* Solo si la fuente elegida es el reproductor de Spotify */}
+        {settings.mode === "embed" && (
         <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
           <div>
             <p className="text-[0.9rem] font-semibold text-cream">
@@ -436,23 +437,25 @@ export function RadioForm() {
               {playerError}
             </p>
           )}
-          {settings.mode === "embed" && (
+          {settings.mode === "embed" && settings.embedCode.trim() && (
             <p className="text-[0.72rem] leading-relaxed text-mango">
               ✓ Hay un reproductor configurado. Se muestra abajo en todo el
               sitio.
             </p>
           )}
         </div>
+        )}
 
-        {/* Opción B: stream de audio propio */}
+        {/* Solo si la fuente elegida es tu emisora */}
+        {settings.mode === "stream" && (
         <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
           <div>
             <p className="text-[0.9rem] font-semibold text-cream">
-              Pegar URL de stream de radio (opcional)
+              URL del stream de tu emisora
             </p>
             <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
-              Solo si tienes tu propia emisora (Zeno.fm, AzuraCast, Radio.co).
-              El enlace debe terminar en .mp3, .aac o .m3u8.
+              El enlace de Zeno.fm, AzuraCast o tu propio servidor. Debe
+              terminar en .mp3, .aac o .m3u8.
             </p>
           </div>
           <Field
@@ -508,24 +511,27 @@ export function RadioForm() {
             </p>
           )}
         </div>
+        )}
 
-        {/* Código avanzado */}
-        <Advanced label="Código del reproductor (avanzado)">
-          <Field
-            label="Código iframe del reproductor"
-            htmlFor="embedCode"
-            hint="Se llena solo al usar un enlace de arriba. También puedes pegar el iframe a mano."
-          >
-            <textarea
-              id="embedCode"
-              rows={4}
-              value={settings.embedCode}
-              onChange={(event) => update("embedCode", event.target.value)}
-              placeholder='<iframe src="https://…" width="100%" height="152"></iframe>'
-              className="w-full rounded-xl border border-hairline bg-night/60 px-3 py-2 font-mono text-[0.75rem] text-cream placeholder:text-muted/50 focus:border-coral/50 focus:outline-none focus:ring-2 focus:ring-coral/15"
-            />
-          </Field>
-        </Advanced>
+        {/* Código avanzado, solo para el reproductor de Spotify */}
+        {settings.mode === "embed" && (
+          <Advanced label="Código del reproductor (avanzado)">
+            <Field
+              label="Código iframe del reproductor"
+              htmlFor="embedCode"
+              hint="Se llena solo al usar un enlace de arriba. También puedes pegar el iframe a mano."
+            >
+              <textarea
+                id="embedCode"
+                rows={4}
+                value={settings.embedCode}
+                onChange={(event) => update("embedCode", event.target.value)}
+                placeholder='<iframe src="https://…" width="100%" height="152"></iframe>'
+                className="w-full rounded-xl border border-hairline bg-night/60 px-3 py-2 font-mono text-[0.75rem] text-cream placeholder:text-muted/50 focus:border-coral/50 focus:outline-none focus:ring-2 focus:ring-coral/15"
+              />
+            </Field>
+          </Advanced>
+        )}
       </Section>
 
       <Section title="Nombre de la estación" bodyClassName="space-y-4">
