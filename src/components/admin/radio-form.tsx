@@ -26,6 +26,49 @@ import {
 
 type TestStatus = "idle" | "loading" | "ok" | "error";
 
+/** Convierte un enlace normal de Spotify/YouTube/SoundCloud en el iframe para la radio. */
+function urlToIframe(raw: string): string | null {
+  const url = raw.trim();
+  if (!url) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+
+  if (host === "open.spotify.com") {
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const type = parts[0];
+    const id = parts[1];
+    if (!id || !["track", "album", "playlist", "episode", "show"].includes(type)) return null;
+    const kind = type === "track" || type === "episode" ? "audio" : "video";
+    return `<iframe src="https://open.spotify.com/embed/${type}/${id}?utm_source=generator" width="100%" height="152" style="border-radius:12px" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" loading="lazy" title="Spotify"></iframe>`;
+  }
+
+  if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+    const v = parsed.searchParams.get("v");
+    if (v) {
+      return `<iframe src="https://www.youtube.com/embed/${v}" width="100%" height="152" style="border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="YouTube"></iframe>`;
+    }
+    return null;
+  }
+
+  if (host === "youtu.be") {
+    const id = parsed.pathname.split("/").filter(Boolean)[0];
+    if (!id) return null;
+    return `<iframe src="https://www.youtube.com/embed/${id}" width="100%" height="152" style="border-radius:12px" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="YouTube"></iframe>`;
+  }
+
+  if (host === "soundcloud.com") {
+    const path = parsed.pathname.replace(/^\/+/, "");
+    return `<iframe width="100%" height="120" scrolling="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/${encodeURIComponent(path)}&color=%23ff4d6d&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false"></iframe>`;
+  }
+
+  return null;
+}
+
 export function RadioForm() {
   const [settings, setSettings] = useState<RadioSettings>(DEFAULT_RADIO_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -35,6 +78,8 @@ export function RadioForm() {
 
   const [testStatus, setTestStatus] = useState<TestStatus>("idle");
   const [testMessage, setTestMessage] = useState<string | null>(null);
+  const [playerUrl, setPlayerUrl] = useState("");
+  const [playerError, setPlayerError] = useState<string | null>(null);
   const testAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -67,6 +112,22 @@ export function RadioForm() {
     }
     setTestStatus("idle");
     setTestMessage(null);
+  };
+
+  /** Convierte la URL pegada (Spotify/YouTube/SoundCloud) en el reproductor de la radio. */
+  const applyPlayerUrl = () => {
+    setPlayerError(null);
+    const iframe = urlToIframe(playerUrl);
+    if (!iframe) {
+      setPlayerError(
+        "No reconocí ese enlace. Sirven: open.spotify.com, youtube.com, youtu.be y soundcloud.com.",
+      );
+      return;
+    }
+    update("embedCode", iframe);
+    update("mode", "embed");
+    setMessage("Reproductor configurado. Guarda los cambios para verlo en el sitio.");
+    setPlayerUrl("");
   };
 
   const testStream = async () => {
@@ -213,101 +274,129 @@ export function RadioForm() {
       </Section>
 
       <Section
-        title="Cómo suena"
-        description="Elige de dónde viene el audio."
-        bodyClassName="space-y-4"
+        title="¿Qué va a sonar en la radio?"
+        description="Pega el enlace y se configura solo. No necesitas saber de código."
+        bodyClassName="space-y-6"
       >
-        <div className="grid gap-2 sm:grid-cols-2">
-          <ModeOption
-            active={settings.mode === "stream"}
-            onClick={() => update("mode", "stream")}
-            title="Stream de audio"
-            description="Recomendado. Control total y datos de la canción."
-          />
-          <ModeOption
-            active={settings.mode === "embed"}
-            onClick={() => update("mode", "embed")}
-            title="Código externo"
-            description="Pega el iframe de otro reproductor."
-          />
+        {/* Opción A: enlace de Spotify, YouTube o SoundCloud */}
+        <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
+          <div>
+            <p className="text-[0.9rem] font-semibold text-cream">
+              Enlace de Spotify, YouTube o SoundCloud
+            </p>
+            <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
+              Para una playlist, un álbum, un video o un set. Se muestra el
+              reproductor oficial en la barra de radio.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="playerUrl"
+              type="url"
+              value={playerUrl}
+              onChange={(event) => setPlayerUrl(event.target.value)}
+              placeholder="Pega tu link: open.spotify.com/playlist/… · youtube.com/watch?v=… · soundcloud.com/…"
+              className="flex-1"
+            />
+            <Button type="button" variant="primary" onClick={applyPlayerUrl}>
+              Usar este enlace
+            </Button>
+          </div>
+          {playerError && (
+            <p className="text-[0.72rem] leading-relaxed text-coral">
+              {playerError}
+            </p>
+          )}
+          {settings.mode === "embed" && (
+            <p className="text-[0.72rem] leading-relaxed text-mango">
+              ✓ Hay un reproductor configurado. Se muestra abajo en todo el
+              sitio.
+            </p>
+          )}
         </div>
 
-        {settings.mode === "stream" ? (
-          <>
-            <Field
-              label="Dirección del stream"
-              htmlFor="streamUrl"
-              required
-              hint="Ej: https://tu-servidor.com/listen/vivefest/radio.mp3"
-              error={
-                streamIsHttp
-                  ? "Debe ser https:// — Vercel sirve el sitio por HTTPS y el navegador bloquea audio mixto."
-                  : null
-              }
-            >
-              <Input
-                id="streamUrl"
-                type="url"
-                value={settings.streamUrl}
-                onChange={(event) => update("streamUrl", event.target.value)}
-                placeholder="https://…/listen/estacion/radio.mp3"
-                className={streamIsHttp ? "border-coral/60" : ""}
-              />
-            </Field>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="subtle"
-                  onClick={testStream}
-                  disabled={testStatus === "loading"}
-                >
-                  {testStatus === "loading" ? "Probando…" : "Probar"}
-                </Button>
-                {testStatus !== "idle" && (
-                  <Button type="button" variant="subtle" onClick={stopTest}>
-                    Detener
-                  </Button>
-                )}
-                {testStatus === "ok" && (
-                  <span className="text-[0.72rem] font-semibold text-mango">
-                    ✓ Conectado
-                  </span>
-                )}
-              </div>
-              {testMessage && (
-                <p
-                  className={`mt-2 text-[0.72rem] leading-relaxed ${
-                    testStatus === "error"
-                      ? "text-coral"
-                      : testStatus === "ok"
-                        ? "text-mango"
-                        : "text-muted"
-                  }`}
-                >
-                  {testMessage}
-                </p>
-              )}
-            </div>
-          </>
-        ) : (
+        {/* Opción B: stream de audio propio */}
+        <div className="rounded-2xl border border-hairline bg-night/40 p-4 space-y-3">
+          <div>
+            <p className="text-[0.9rem] font-semibold text-cream">
+              Pegar URL de stream de radio (opcional)
+            </p>
+            <p className="mt-0.5 text-[0.75rem] leading-relaxed text-muted">
+              Solo si tienes tu propia emisora (Zeno.fm, AzuraCast, Radio.co).
+              El enlace debe terminar en .mp3, .aac o .m3u8.
+            </p>
+          </div>
           <Field
-            label="Código del reproductor"
+            label="Pegar URL de stream de radio"
+            htmlFor="streamUrl"
+            hint="Ej: https://stream.zeno.fm/xxxxx · https://tu-servidor.com/radio.mp3"
+            error={
+              streamIsHttp
+                ? "Debe ser https:// — el sitio usa HTTPS y el navegador bloquea audio mixto."
+                : null
+            }
+          >
+            <Input
+              id="streamUrl"
+              type="url"
+              value={settings.streamUrl}
+              onChange={(event) => update("streamUrl", event.target.value)}
+              placeholder="https://…/radio.mp3"
+              className={streamIsHttp ? "border-coral/60" : ""}
+            />
+          </Field>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="subtle"
+              onClick={testStream}
+              disabled={testStatus === "loading" || !settings.streamUrl.trim()}
+            >
+              {testStatus === "loading" ? "Probando…" : "Probar el stream"}
+            </Button>
+            {testStatus !== "idle" && (
+              <Button type="button" variant="subtle" onClick={stopTest}>
+                Detener
+              </Button>
+            )}
+            {testStatus === "ok" && (
+              <span className="text-[0.72rem] font-semibold text-mango">
+                ✓ Conectado
+              </span>
+            )}
+          </div>
+          {testMessage && (
+            <p
+              className={`text-[0.72rem] leading-relaxed ${
+                testStatus === "error"
+                  ? "text-coral"
+                  : testStatus === "ok"
+                    ? "text-mango"
+                    : "text-muted"
+              }`}
+            >
+              {testMessage}
+            </p>
+          )}
+        </div>
+
+        {/* Código avanzado */}
+        <Advanced label="Código del reproductor (avanzado)">
+          <Field
+            label="Código iframe del reproductor"
             htmlFor="embedCode"
-            required
-            hint="Solo iframes https de reproductores conocidos (AzuraCast, Zeno.fm, Radio.co, SoundCloud, Spotify…)."
+            hint="Se llena solo al usar un enlace de arriba. También puedes pegar el iframe a mano."
           >
             <textarea
               id="embedCode"
-              rows={5}
+              rows={4}
               value={settings.embedCode}
               onChange={(event) => update("embedCode", event.target.value)}
-              placeholder={'<iframe src="https://…" width="100%" height="120"></iframe>'}
+              placeholder='<iframe src="https://…" width="100%" height="152"></iframe>'
               className="w-full rounded-xl border border-hairline bg-night/60 px-3 py-2 font-mono text-[0.75rem] text-cream placeholder:text-muted/50 focus:border-coral/50 focus:outline-none focus:ring-2 focus:ring-coral/15"
             />
           </Field>
-        )}
+        </Advanced>
       </Section>
 
       <Section title="Nombre de la estación" bodyClassName="space-y-4">
@@ -397,40 +486,5 @@ export function RadioForm() {
         </div>
       </div>
     </div>
-  );
-}
-
-function ModeOption({
-  active,
-  onClick,
-  title,
-  description,
-}: {
-  active: boolean;
-  onClick: () => void;
-  title: string;
-  description: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-xl border p-3 text-left transition ${
-        active
-          ? "border-coral/50 bg-coral/10"
-          : "border-hairline bg-night/40 hover:border-hairline-strong"
-      }`}
-    >
-      <span
-        className={`block text-[0.82rem] font-semibold ${
-          active ? "text-coral" : "text-cream"
-        }`}
-      >
-        {title}
-      </span>
-      <span className="mt-0.5 block text-[0.72rem] leading-relaxed text-muted">
-        {description}
-      </span>
-    </button>
   );
 }
