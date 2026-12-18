@@ -6,7 +6,9 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { isCloudinaryConfigured, cloudinaryConfig } from "@/lib/firebase/config";
 
 
 
@@ -132,6 +134,59 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, value]);
 
+  /* Subida de imagenes al contenido (hooks siempre al inicio). */
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  const handleImageFile = async (file: File) => {
+    setImageError(null);
+
+    if (!isCloudinaryConfigured) {
+      setImageError(
+        "La subida de archivos no está configurada (falta Cloudinary). Por ahora pega la URL de una imagen que ya esté publicada en internet.",
+      );
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setImageError("Ese archivo no es una imagen.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setImageError(
+        "La imagen pesa más de 10 MB. Redúcela e inténtalo de nuevo.",
+      );
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", cloudinaryConfig.uploadPreset);
+
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/image/upload`,
+        { method: "POST", body: formData },
+      );
+      if (!res.ok) throw new Error(`Cloudinary respondió ${res.status}`);
+
+      const payload = (await res.json()) as { secure_url?: string };
+      if (!payload.secure_url) throw new Error("Cloudinary no devolvió URL.");
+
+      editor?.chain().focus().setImage({ src: payload.secure_url }).run();
+    } catch (err) {
+      setImageError(
+        err instanceof Error
+          ? `No se pudo subir la imagen: ${err.message}`
+          : "No se pudo subir la imagen.",
+      );
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
   if (!editor) {
     return (
       <div className="skeleton h-80 w-full rounded-xl border border-hairline" />
@@ -249,9 +304,27 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
         <ToolbarButton onClick={addLink} active={editor.isActive("link")} label="Enlace">
           🔗
         </ToolbarButton>
-        <ToolbarButton onClick={addImageByUrl} label="Insertar imagen">
+        <ToolbarButton onClick={addImageByUrl} label="Insertar imagen por URL">
           🖼
         </ToolbarButton>
+        <ToolbarButton
+          onClick={() => fileInputRef.current?.click()}
+          active={false}
+          label={uploading ? "Subiendo imagen…" : "Subir imagen desde tu equipo"}
+        >
+          {uploading ? "…" : "⬆🖼"}
+        </ToolbarButton>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          disabled={uploading}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void handleImageFile(file);
+          }}
+        />
         <ToolbarButton
           onClick={() => editor.chain().focus().setHorizontalRule().run()}
           label="Separador"
@@ -271,6 +344,12 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
           ↷
         </ToolbarButton>
       </div>
+
+      {imageError && (
+        <p className="border-t border-hairline bg-coral/10 px-3 py-2 text-[0.72rem] leading-relaxed text-coral">
+          {imageError}
+        </p>
+      )}
 
       {/* Area de edicion */}
       <div className="max-h-[32rem] overflow-y-auto px-4 py-4">
