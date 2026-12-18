@@ -32,6 +32,125 @@ export function SoundCloudIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
+/* ---- Iconos de la barra del editor de notas (linea 1.8, currentColor) ---- */
+
+type StrokeProps = { className?: string };
+
+function stroke(className: string) {
+  return {
+    viewBox: "0 0 24 24",
+    className,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+  };
+}
+
+/** Enlace — dos eslabones de cadena. */
+export function LinkIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+/** Imagen por URL — marco con montana y sol. */
+export function ImageIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="m21 15-5-5L5 21" />
+    </svg>
+  );
+}
+
+/** Subir imagen — imagen con flecha hacia arriba. */
+export function UploadImageIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <rect x="3" y="7" width="14" height="14" rx="2" />
+      <circle cx="8" cy="12" r="1.4" />
+      <path d="m17 17-3.5-3.5L7 20" />
+      <path d="M14 3h7v7" />
+      <path d="M21 3 13 11" />
+    </svg>
+  );
+}
+
+/** Lista con bullets. */
+export function BulletListIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="M9 6h12" />
+      <path d="M9 12h12" />
+      <path d="M9 18h12" />
+      <circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Lista numerada. */
+export function OrderedListIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="M10 6h11" />
+      <path d="M10 12h11" />
+      <path d="M10 18h11" />
+      <path d="M4 6h1.5v4" strokeWidth="1.5" />
+      <path d="M4 14.5h2.6L4 17.8h2.8" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** Cita destacada — comillas. */
+export function QuoteIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="M10 8c-2.5.5-4 2-4 5v3h4v-5H7.5c0-1.5.8-2.5 2.5-3Z" fill="currentColor" stroke="none" />
+      <path d="M18 8c-2.5.5-4 2-4 5v3h4v-5h-2.5c0-1.5.8-2.5 2.5-3Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Separador — linea horizontal. */
+export function RuleIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="M4 12h16" />
+      <path d="M4 7h4" strokeOpacity="0.45" />
+      <path d="M16 17h4" strokeOpacity="0.45" />
+    </svg>
+  );
+}
+
+/** Deshacer — flecha curvada a la izquierda. */
+export function UndoIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5A5.5 5.5 0 0 1 20 14.5 5.5 5.5 0 0 1 14.5 20H11" />
+    </svg>
+  );
+}
+
+/** Rehacer — flecha curvada a la derecha. */
+export function RedoIcon({ className = "h-4 w-4" }: StrokeProps) {
+  return (
+    <svg {...stroke(className)}>
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13" />
+    </svg>
+  );
+}
+
 /** Micrófono — para la emisora propia (stream de audio). */
 export function MicrophoneIcon({ className = "h-4 w-4" }: IconProps) {
   return (

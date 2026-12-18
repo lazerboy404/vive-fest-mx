@@ -9,6 +9,17 @@ import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isCloudinaryConfigured, cloudinaryConfig } from "@/lib/firebase/config";
+import {
+  BulletListIcon,
+  ImageIcon,
+  LinkIcon,
+  OrderedListIcon,
+  QuoteIcon,
+  RedoIcon,
+  RuleIcon,
+  UndoIcon,
+  UploadImageIcon,
+} from "./brand-icons";
 
 
 
@@ -404,43 +415,43 @@ export function RichEditor({ value, onChange, postId }: RichEditorProps) {
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           label="Lista"
         >
-          •≡
+          <BulletListIcon />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("orderedList")}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           label="Lista numerada"
         >
-          1≡
+          <OrderedListIcon />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("blockquote")}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           label="Cita destacada"
         >
-          ❝
+          <QuoteIcon />
         </ToolbarButton>
 
         <Divider />
 
         <ToolbarButton onClick={addLink} active={editor.isActive("link")} label="Enlace">
-          🔗
+          <LinkIcon />
         </ToolbarButton>
         <ToolbarButton onClick={addImageByUrl} label="Insertar imagen por URL">
-          🖼
+          <ImageIcon />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().setHorizontalRule().run()}
           label="Separador"
         >
-          —
+          <RuleIcon />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => fileInputRef.current?.click()}
-          active={false}
+          active={uploading}
           label={uploading ? "Subiendo imagen…" : "Subir imagen desde tu equipo"}
         >
-          {uploading ? "Subiendo…" : "⬆🖼"}
+          {uploading ? <span className="text-[0.7rem] font-semibold">…</span> : <UploadImageIcon />}
         </ToolbarButton>
         <input
           ref={fileInputRef}
@@ -457,13 +468,13 @@ export function RichEditor({ value, onChange, postId }: RichEditorProps) {
           onClick={() => editor.chain().focus().undo().run()}
           label="Deshacer"
         >
-          ↶
+          <UndoIcon />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().redo().run()}
           label="Rehacer"
         >
-          ↷
+          <RedoIcon />
         </ToolbarButton>
       </div>
 
