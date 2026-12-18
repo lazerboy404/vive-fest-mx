@@ -6,7 +6,7 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isCloudinaryConfigured, cloudinaryConfig } from "@/lib/firebase/config";
 
@@ -26,6 +26,8 @@ import { isCloudinaryConfigured, cloudinaryConfig } from "@/lib/firebase/config"
 interface RichEditorProps {
   value: string;
   onChange: (html: string) => void;
+  /** Identificador del post que se edita; cambia al cargar otro post. */
+  postId?: string;
 }
 
 /**
@@ -91,9 +93,11 @@ const HtmlEmbed = Node.create({
   },
 });
 
-export function RichEditor({ value, onChange }: RichEditorProps) {
+export function RichEditor({ value, onChange, postId }: RichEditorProps) {
   const [embedUrl, setEmbedUrl] = useState("");
   const [embedError, setEmbedError] = useState<string | null>(null);
+  // Contenido inicial del post: solo se usa al cargar otro post.
+  const initialContent = value;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -125,67 +129,185 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
     },
   });
 
-  // Sincronizar cuando el contenido llega de Firestore (edicion).
-  useEffect(() => {
-    if (!editor) return;
-    if (value && editor.getHTML() !== value) {
-      editor.commands.setContent(value, false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, value]);
+  /* Pegar y arrastrar-soltar: la imagen se sube a Cloudinary en vez de
+     incrustarse como base64 (que reventaria el documento de Firestore). */
+  const [dragOver, setDragOver] = useState(false);
 
-  /* Subida de imagenes al contenido (hooks siempre al inicio). */
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
 
-  const handleImageFile = async (file: File) => {
-    setImageError(null);
+  // El editor solo existe despues del primer render; se relee en cada uso
+  // para no capturar el null inicial.
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
 
-    if (!isCloudinaryConfigured) {
-      setImageError(
-        "La subida de archivos no está configurada (falta Cloudinary). Por ahora pega la URL de una imagen que ya esté publicada en internet.",
-      );
+  // Sincronizar el valor que llega de Firestore solo cuando cambia el POST
+  // cargado (modo edicion), nunca en cada pulsacion de guardado.
+  // Si ademas el valor llega VACIO mientras el editor tiene contenido,
+  // alguien (un form reset) esta pisando: restaurar desde el editor.
+  const syncedPostRef = useRef(postId);
+  useEffect(() => {
+    if (!editor) return;
+    const emptyInitial = !initialContent;
+    if (postId === syncedPostRef.current) {
+      if (emptyInitial && editor.getHTML() !== "<p></p>") {
+        // El form quedo sin contenido; el editor manda.
+        onChange(editor.getHTML());
+      }
       return;
     }
-    if (!file.type.startsWith("image/")) {
-      setImageError("Ese archivo no es una imagen.");
-      return;
+    syncedPostRef.current = postId;
+    if (initialContent && editor.getHTML() !== initialContent) {
+      editor.commands.setContent(initialContent, false);
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setImageError(
-        "La imagen pesa más de 10 MB. Redúcela e inténtalo de nuevo.",
-      );
-      return;
-    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, postId, initialContent]);
 
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("upload_preset", cloudinaryConfig.uploadPreset);
+  const uploadQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-      const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/image/upload`,
-        { method: "POST", body: formData },
-      );
-      if (!res.ok) throw new Error(`Cloudinary respondió ${res.status}`);
+  const uploadFiles = useCallback(
+    (files: File[]) => {
+      const images = files.filter((f) => f.type.startsWith("image/"));
+      if (images.length === 0) return false;
+      // En serie, en un solo efecto async: insertar con el editor de Tiptap
+      // mientras el estado de React re-renderiza pisa las inserciones.
+      const run = async () => {
+        for (const file of images) {
+          const inst = editorRef.current;
+          if (!inst) return;
+          setImageError(null);
 
-      const payload = (await res.json()) as { secure_url?: string };
-      if (!payload.secure_url) throw new Error("Cloudinary no devolvió URL.");
+          if (!isCloudinaryConfigured) {
+            setImageError(
+              "La subida de archivos no está configurada (falta Cloudinary). Por ahora pega la URL de una imagen que ya esté publicada en internet.",
+            );
+            return;
+          }
+          if (!file.type.startsWith("image/")) {
+            setImageError("Ese archivo no es una imagen.");
+            return;
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            setImageError(
+              "La imagen pesa más de 10 MB. Redúcela e inténtalo de nuevo.",
+            );
+            return;
+          }
 
-      editor?.chain().focus().setImage({ src: payload.secure_url }).run();
-    } catch (err) {
-      setImageError(
-        err instanceof Error
-          ? `No se pudo subir la imagen: ${err.message}`
-          : "No se pudo subir la imagen.",
-      );
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  };
+          setUploading(true);
+          try {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("upload_preset", cloudinaryConfig.uploadPreset);
+
+            const res = await fetch(
+              `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/image/upload`,
+              { method: "POST", body: formData },
+            );
+            if (!res.ok) throw new Error(`Cloudinary respondió ${res.status}`);
+
+            const payload = (await res.json()) as { secure_url?: string };
+            if (!payload.secure_url) throw new Error("Cloudinary no devolvió URL.");
+
+            // Un microtick despues del fetch: dejar que React termine el
+            // render pendiente antes de insertar.
+            await new Promise((r) => setTimeout(r, 0));
+            // Insertar al FINAL del documento: tras el pegado la seleccion
+            // queda sobre la imagen anterior y insertar "en la seleccion"
+            // la reemplazaria en vez de agregar la nueva.
+            const ok = inst
+              .chain()
+              .focus(undefined, { scrollIntoView: false })
+              .insertContentAt(inst.state.doc.content.size, {
+                type: "image",
+                attrs: { src: payload.secure_url },
+              })
+              .run();
+            if (!ok) throw new Error("El editor no acepto la imagen.");
+          } catch (err) {
+            setImageError(
+              err instanceof Error
+                ? `No se pudo subir la imagen: ${err.message}`
+                : "No se pudo subir la imagen.",
+            );
+            return;
+          } finally {
+            setUploading(false);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+          }
+        }
+      };
+      uploadQueueRef.current = uploadQueueRef.current.then(run, run);
+      return true;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Lo usa el selector de archivos del boton de la barra y el de portada.
+  const handleImageFile = useCallback(
+    (file: File) => {
+      uploadFiles([file]);
+    },
+    [uploadFiles],
+  );
+
+  useEffect(() => {
+    if (!editor) return;
+
+    // Ojo: Tiptap/ProseMirror tambien escuchan "paste" en este mismo DOM.
+    // Si el evento sigue vivo cuando les toca, su handler interno corre
+    // despues del nuestro y deja el documento en un estado raro (cada
+    // insercion pisa la anterior). Se consume aqui: stopImmediatePropagation
+    // impide que el listener nativo corra, y ProseMirror se desentiende.
+    const handlePaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const files: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) files.push(file);
+        }
+      }
+      if (files.length > 0) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        uploadFiles(files);
+      }
+    };
+
+    const handleDrop = (event: DragEvent) => {
+      const files = Array.from(event.dataTransfer?.files ?? []);
+      if (uploadFiles(files)) {
+        event.preventDefault();
+        setDragOver(false);
+      }
+    };
+
+    const handleDragOver = (event: DragEvent) => {
+      if (Array.from(event.dataTransfer?.types ?? []).includes("Files")) {
+        event.preventDefault();
+        setDragOver(true);
+      }
+    };
+    const handleDragLeave = () => setDragOver(false);
+
+    const dom = editor.view.dom;
+    // capture: true -> nuestro listener corre ANTES del de ProseMirror,
+    // asi el stopImmediatePropagation si lo bloquea.
+    dom.addEventListener("paste", handlePaste, true);
+    dom.addEventListener("drop", handleDrop, true);
+    dom.addEventListener("dragover", handleDragOver, true);
+    dom.addEventListener("dragleave", handleDragLeave);
+    return () => {
+      dom.removeEventListener("paste", handlePaste, true);
+      dom.removeEventListener("drop", handleDrop, true);
+      dom.removeEventListener("dragover", handleDragOver, true);
+      dom.removeEventListener("dragleave", handleDragLeave);
+    };
+  }, [editor, uploadFiles]);
 
   if (!editor) {
     return (
@@ -308,11 +430,17 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
           🖼
         </ToolbarButton>
         <ToolbarButton
+          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+          label="Separador"
+        >
+          —
+        </ToolbarButton>
+        <ToolbarButton
           onClick={() => fileInputRef.current?.click()}
           active={false}
           label={uploading ? "Subiendo imagen…" : "Subir imagen desde tu equipo"}
         >
-          {uploading ? "…" : "⬆🖼"}
+          {uploading ? "Subiendo…" : "⬆🖼"}
         </ToolbarButton>
         <input
           ref={fileInputRef}
@@ -325,12 +453,6 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
             if (file) void handleImageFile(file);
           }}
         />
-        <ToolbarButton
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          label="Separador"
-        >
-          —
-        </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           label="Deshacer"
@@ -352,8 +474,19 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
       )}
 
       {/* Area de edicion */}
-      <div className="max-h-[32rem] overflow-y-auto px-4 py-4">
+      <div
+        className={`relative max-h-[32rem] overflow-y-auto px-4 py-4 transition-colors ${
+          dragOver ? "bg-coral/10 ring-2 ring-inset ring-coral/60" : ""
+        }`}
+      >
         <EditorContent editor={editor} />
+        {dragOver && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-night/70">
+            <span className="rounded-full bg-coral px-4 py-1.5 text-[0.8rem] font-semibold text-cream">
+              Suelta la imagen aquí
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Embeds */}

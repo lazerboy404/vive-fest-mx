@@ -240,6 +240,7 @@ export function PostForm({ post }: { post?: Post }) {
       >
         <RichEditor
           value={form.content}
+          postId={post?.id ?? "nuevo"}
           onChange={(html) => update("content", html)}
         />
       </Section>
