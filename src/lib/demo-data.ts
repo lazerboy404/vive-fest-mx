@@ -34,6 +34,7 @@ export const DEMO_POSTS: Post[] = SEED_POSTS.map((seed) => ({
   status: "published" as const,
   featured: seed.featured,
   tags: seed.tags,
+  gallery: [],
   readingTime: readingTimeFromHtml(seed.content),
   publishedAt: isoDaysAgo(seed.daysAgo),
   createdAt: isoDaysAgo(seed.daysAgo),

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { GalleryField } from "./gallery-field";
 import { ImageField } from "./image-field";
 import { RichEditor } from "./rich-editor";
 import {
@@ -39,6 +40,7 @@ const EMPTY: PostInput = {
   status: "draft",
   featured: false,
   tags: [],
+  gallery: [],
 };
 
 export function PostForm({ post }: { post?: Post }) {
@@ -59,6 +61,7 @@ export function PostForm({ post }: { post?: Post }) {
           status: post.status,
           featured: post.featured,
           tags: post.tags,
+          gallery: post.gallery ?? [],
         }
       : EMPTY,
   );
@@ -262,6 +265,16 @@ export function PostForm({ post }: { post?: Post }) {
             />
           </Field>
         </div>
+      </Section>
+
+      <Section
+        title="Fotos del festival"
+        description="Fuera del texto: adjunta varias de una vez y se publican al final de la nota."
+      >
+        <GalleryField
+          value={form.gallery}
+          onChange={(gallery) => update("gallery", gallery)}
+        />
       </Section>
 
       <Advanced label="Opciones avanzadas">

@@ -52,6 +52,8 @@ export interface Post {
   status: PostStatus;
   featured: boolean;
   tags: string[];
+  /** Fotos adjuntas del festival, fuera del cuerpo del texto. Máximo 12. */
+  gallery: string[];
   readingTime: number;
   /** ISO string en el cliente, Timestamp en Firestore. */
   publishedAt: string | null;

@@ -66,6 +66,9 @@ export function normalizePost(
     tags: Array.isArray(raw.tags)
       ? raw.tags.filter((t): t is string => typeof t === "string")
       : [],
+    gallery: Array.isArray(raw.gallery)
+      ? raw.gallery.filter((u): u is string => typeof u === "string" && u.length > 0).slice(0, 12)
+      : [],
     readingTime: asNumber(raw.readingTime) || readingTimeFromHtml(content),
     publishedAt: toIso(raw.publishedAt),
     createdAt: toIso(raw.createdAt),

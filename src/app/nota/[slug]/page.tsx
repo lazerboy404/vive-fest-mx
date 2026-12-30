@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PostBody } from "@/components/site/post-body";
+import { PostGallery } from "@/components/site/post-gallery";
 import { RelatedPosts } from "@/components/site/related-posts";
 import { ShareButtons } from "@/components/site/share-buttons";
 import { formatDate } from "@/lib/format";
@@ -171,6 +172,10 @@ export default async function PostPage({
       <div className="mt-9">
         <PostBody html={post.content} />
       </div>
+
+      {post.gallery?.length > 0 && (
+        <PostGallery images={post.gallery} title={post.title} />
+      )}
 
       {post.tags.length > 0 && (
         <div className="mt-10 flex flex-wrap items-center gap-2">

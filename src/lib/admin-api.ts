@@ -50,6 +50,8 @@ export interface PostInput {
   status: Post["status"];
   featured: boolean;
   tags: string[];
+  /** Fotos adjuntas del festival (URLs de Cloudinary). Máximo 12. */
+  gallery: string[];
 }
 
 /** Lista todas las notas (borradores incluidos) para el panel. */
@@ -94,6 +96,7 @@ function toFirestorePayload(input: PostInput) {
     status: input.status,
     featured: input.featured,
     tags: input.tags,
+    gallery: (input.gallery ?? []).filter(Boolean).slice(0, 12),
     readingTime: readingTimeFromHtml(input.content),
   };
 }
@@ -205,6 +208,7 @@ export async function seedDemoContent(): Promise<{
         status: "published",
         featured: seed.featured,
         tags: seed.tags,
+        gallery: [],
         readingTime: readingTimeFromHtml(seed.content),
         publishedAt,
         createdAt: publishedAt,
