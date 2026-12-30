@@ -40,7 +40,7 @@ export const siteConfig = {
     "http://localhost:3000",
   locale: "es_MX",
   twitter: "@vivefestmx",
-  instagram: "https://instagram.com/vivefestmx",
+  instagram: "https://www.instagram.com/vive.festmx/",
   facebook: "https://www.facebook.com/rcilse",
   logo: "/images/logo.jpg",
 };
