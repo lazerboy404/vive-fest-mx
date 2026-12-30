@@ -76,6 +76,16 @@ export function SiteHeader() {
               <InstagramIcon />
             </a>
 
+            <a
+              href={siteConfig.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook de Vive Fest MX"
+              className="hidden h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/[0.07] hover:text-cream sm:flex"
+            >
+              <FacebookIcon />
+            </a>
+
             <Link
               href="/radio"
               className="ml-1 flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[0.78rem] font-semibold text-cream backdrop-blur-md transition-colors hover:border-coral/45 hover:text-coral sm:px-3.5"
@@ -108,6 +118,14 @@ function InstagramIcon() {
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function FacebookIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13.5 22v-8.2h2.76l.41-3.2H13.5V8.6c0-.93.26-1.56 1.58-1.56h1.7V4.28c-.3-.04-1.3-.13-2.47-.13-2.45 0-4.13 1.5-4.13 4.24v2.2H7.4v3.2h2.78V22h3.32Z" />
     </svg>
   );
 }

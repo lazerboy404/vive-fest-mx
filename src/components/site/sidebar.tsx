@@ -8,8 +8,6 @@ import type { Post } from "@/lib/types";
 const SOCIALS = [
   { label: "Instagram", href: siteConfig.instagram, short: "IG" },
   { label: "Facebook", href: siteConfig.facebook, short: "FB" },
-  { label: "TikTok", href: siteConfig.tiktok, short: "TT" },
-  { label: "YouTube", href: siteConfig.youtube, short: "YT" },
 ];
 
 /**

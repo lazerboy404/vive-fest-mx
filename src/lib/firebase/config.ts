@@ -41,8 +41,6 @@ export const siteConfig = {
   locale: "es_MX",
   twitter: "@vivefestmx",
   instagram: "https://instagram.com/vivefestmx",
-  facebook: "https://facebook.com/vivefestmx",
-  tiktok: "https://tiktok.com/@vivefestmx",
-  youtube: "https://youtube.com/@vivefestmx",
+  facebook: "https://www.facebook.com/rcilse",
   logo: "/images/logo.jpg",
 };

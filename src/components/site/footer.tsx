@@ -10,8 +10,6 @@ import { siteConfig } from "@/lib/firebase/config";
 const SOCIALS = [
   { label: "Instagram", href: siteConfig.instagram },
   { label: "Facebook", href: siteConfig.facebook },
-  { label: "TikTok", href: siteConfig.tiktok },
-  { label: "YouTube", href: siteConfig.youtube },
 ];
 
 export function SiteFooter() {
