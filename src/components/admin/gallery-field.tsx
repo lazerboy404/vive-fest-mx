@@ -24,7 +24,6 @@ export function GalleryField({
   const [uploading, setUploading] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [urlInput, setUrlInput] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
   // Ultimo arreglo conocido: las subidas en serie se encadenan sin esperar
   // re-renders, asi que se lee de aqui en vez de la prop (que va atrasada).
@@ -34,7 +33,7 @@ export function GalleryField({
   const uploadFile = useCallback(async (file: File): Promise<string | null> => {
     if (!isCloudinaryConfigured) {
       setError(
-        "La subida no está configurada (falta Cloudinary). Por ahora pega la URL de una foto que ya esté publicada en internet.",
+        "La subida no está configurada (falta Cloudinary). Revisa la configuración del proyecto.",
       );
       return null;
     }
@@ -118,28 +117,6 @@ export function GalleryField({
     [next[index], next[target]] = [next[target], next[index]];
     valueRef.current = next;
     onChange(next);
-  };
-
-  const addUrl = () => {
-    const url = urlInput.trim();
-    if (!url) return;
-    if (valueRef.current.length >= MAX_GALLERY_PHOTOS) {
-      setError(`La nota ya tiene ${MAX_GALLERY_PHOTOS} fotos, el máximo.`);
-      return;
-    }
-    if (valueRef.current.includes(url)) {
-      setError("Esa foto ya está en la galería.");
-      return;
-    }
-    if (!/^https?:\/\//i.test(url)) {
-      setError("La URL debe empezar con https://");
-      return;
-    }
-    const next = [...valueRef.current, url];
-    valueRef.current = next;
-    onChange(next);
-    setUrlInput("");
-    setError(null);
   };
 
   const busy = uploading > 0;
@@ -263,30 +240,6 @@ export function GalleryField({
           ))}
         </ul>
       )}
-
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="url"
-          value={urlInput}
-          onChange={(e) => setUrlInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addUrl();
-            }
-          }}
-          placeholder="…o pega aquí la URL de una foto ya publicada"
-          className="min-w-0 flex-1 rounded-xl border border-hairline bg-night/60 px-3 py-2 text-[0.8rem] text-cream placeholder:text-muted/60 focus:border-coral/50 focus:outline-none focus:ring-2 focus:ring-coral/15"
-        />
-        <button
-          type="button"
-          onClick={addUrl}
-          disabled={!urlInput.trim() || busy}
-          className="shrink-0 rounded-full border border-hairline px-4 py-2 text-[0.78rem] font-semibold text-cream transition hover:border-hairline-strong disabled:opacity-50"
-        >
-          Agregar por URL
-        </button>
-      </div>
 
       {error && (
         <p className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-[0.75rem] leading-relaxed text-coral">
