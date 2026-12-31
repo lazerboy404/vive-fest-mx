@@ -31,6 +31,9 @@ listo para desplegar en Vercel.
 **Panel `/admin`**
 - Login con Firebase Auth (correo y contraseña).
 - CRUD completo de notas en Firestore, con borrador/publicado y destacada.
+- **Coberturas**: álbumes fotográficos de eventos ya cubiertos (colección
+  `coverages`), con hasta 24 fotos, pie por foto y visor a pantalla completa
+  en la página pública (`/coberturas` y `/coberturas/[slug]`).
 - Editor enriquecido (Tiptap): negritas, subtítulos, listas, enlaces, imágenes,
   citas y bloque de embeds.
 - Slug automático con validación de unicidad.
@@ -269,6 +272,28 @@ src/
 | `tags` | array\<string\> | opcional |
 | `readingTime` | number | minutos, calculado al guardar |
 | `publishedAt` | timestamp | orden del feed |
+| `createdAt` / `updatedAt` | timestamp | auditoría |
+
+### `coverages/{coverageId}`
+
+Álbum fotográfico de un evento ya cubierto. Separado de `posts`: no tiene
+texto largo, su contenido es la galería.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `title` | string | obligatorio |
+| `slug` | string | autogenerado, único |
+| `event` | string | nombre del evento |
+| `eventDate` | timestamp | fecha del evento (puede diferir de `publishedAt`) |
+| `venue` | string | lugar |
+| `description` | string | ≤ 400 caracteres |
+| `coverImage` | string | URL; cae en la primera foto si no se eligió |
+| `coverImageAlt` | string | accesibilidad |
+| `author` | string | nombre visible |
+| `status` | string | `draft` \| `published` |
+| `featured` | boolean | controla el primer lugar de `/coberturas` |
+| `photos` | array\<{ url, caption }\> | máx. 24, en orden de publicación |
+| `publishedAt` | timestamp | orden del índice |
 | `createdAt` / `updatedAt` | timestamp | auditoría |
 
 ### `settings/radio`

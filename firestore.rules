@@ -4,7 +4,8 @@ rules_version = '2';
 // Vive Fest MX — Firestore Security Rules
 //
 // Modelo:
-//   - Lectura publica de notas con status == 'published' y de settings/radio.
+//   - Lectura publica de notas y albumes de cobertura con status == 'published'
+//     y de settings/radio.
 //   - Escritura solo para los correos de la lista blanca (el equipo editorial).
 //   - Los borradores solo los ve quien esta en la lista.
 //
@@ -38,6 +39,26 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /posts/{postId} {
       // Publico: solo notas publicadas. Editor: todo (incluye borradores).
+      allow read: if resource.data.status == 'published' || isEditor();
+
+      allow create: if isEditor()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() > 0
+        && request.resource.data.status in ['draft', 'published'];
+
+      allow update: if isEditor()
+        && request.resource.data.status in ['draft', 'published'];
+
+      allow delete: if isEditor();
+    }
+
+    // ------------------------------------------------------------------
+    // coverages  (albumes fotograficos de eventos ya cubiertos)
+    // ------------------------------------------------------------------
+    match /coverages/{coverageId} {
+      // Publico: solo albumes publicados. Editor: todo (incluye borradores).
       allow read: if resource.data.status == 'published' || isEditor();
 
       allow create: if isEditor()

@@ -102,3 +102,42 @@ export const DEFAULT_RADIO_SETTINGS: RadioSettings = {
   spotifyUri: "",
   updatedAt: null,
 };
+
+/**
+ * Foto de un album de cobertura: la URL sube a Cloudinary y el pie se
+ * escribe a mano (quien fotografio, el escenario, la banda...).
+ */
+export interface CoveragePhoto {
+  url: string;
+  caption: string;
+}
+
+/**
+ * Cobertura: un album de un evento ya cubierto. Vive aparte de las notas
+ * (coleccion `coverages`) porque su contenido es principalmente fotografico:
+ * un evento, su fecha, un resumen breve y hasta 24 fotos con pie.
+ */
+export interface Coverage {
+  id: string;
+  title: string;
+  slug: string;
+  /** Nombre del evento, por ejemplo "Vive Latino 2026". */
+  event: string;
+  /** Fecha del evento (ISO). Puede ser distinta de publishedAt. */
+  eventDate: string | null;
+  /** Lugar: "Foro Sol, Ciudad de Mexico". */
+  venue: string;
+  description: string;
+  /** Primera foto: tarjeta, hero y miniatura. */
+  coverImage: string;
+  coverImageAlt: string;
+  author: string;
+  status: PostStatus;
+  featured: boolean;
+  photos: CoveragePhoto[];
+  publishedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export const MAX_COVERAGE_PHOTOS = 24;

@@ -8,6 +8,7 @@ import { Logo } from "@/components/site/logo";
 
 const NAV = [
   { href: "/admin", label: "Notas" },
+  { href: "/admin/coberturas", label: "Coberturas" },
   { href: "/admin/radio", label: "Radio" },
 ];
 

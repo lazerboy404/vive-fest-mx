@@ -58,6 +58,14 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/coberturas"
+                  className="text-sm text-cream/80 transition hover:text-coral"
+                >
+                  Coberturas
+                </Link>
+              </li>
             </ul>
           </div>
 

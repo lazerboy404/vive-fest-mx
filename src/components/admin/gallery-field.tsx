@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { isCloudinaryConfigured, cloudinaryConfig } from "@/lib/firebase/config";
+import type { CoveragePhoto } from "@/lib/types";
 import { UploadImageIcon } from "./brand-icons";
 
 export const MAX_GALLERY_PHOTOS = 12;
@@ -17,18 +18,46 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export function GalleryField({
   value,
   onChange,
+  maxPhotos = MAX_GALLERY_PHOTOS,
+  title = "Adjuntar fotos del festival",
+  subtitle = "Toca para elegir varias de una vez, o arrastra las imágenes aquí. Se publican al final de la nota, en este orden.",
+  ariaLabel,
+  showCaptions = false,
 }: {
-  value: string[];
-  onChange: (urls: string[]) => void;
+  value: string[] | CoveragePhoto[];
+  onChange: (value: string[] | CoveragePhoto[]) => void;
+  maxPhotos?: number;
+  title?: string;
+  subtitle?: string;
+  ariaLabel?: string;
+  showCaptions?: boolean;
 }) {
+  // En modo fotos-con-pie cada elemento es { url, caption }; en modo simple,
+  // solo la URL. La subida y el orden se manejan igual en ambos casos.
+  const urls = value.map((entry) => (typeof entry === "string" ? entry : entry.url));
+  const setUrls = (nextUrls: string[]) => {
+    onChange(
+      showCaptions
+        ? nextUrls.map((url) => {
+            const existing = value.find(
+              (entry) => (typeof entry === "string" ? entry : entry.url) === url,
+            );
+            return {
+              url,
+              caption: typeof existing === "string" ? "" : existing?.caption ?? "",
+            };
+          })
+        : nextUrls,
+    );
+  };
   const [uploading, setUploading] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   // Ultimo arreglo conocido: las subidas en serie se encadenan sin esperar
   // re-renders, asi que se lee de aqui en vez de la prop (que va atrasada).
-  const valueRef = useRef(value);
-  valueRef.current = value;
+  const valueRef = useRef<string[]>(urls);
+  valueRef.current = urls;
 
   const uploadFile = useCallback(async (file: File): Promise<string | null> => {
     if (!isCloudinaryConfigured) {
@@ -74,9 +103,9 @@ export function GalleryField({
         setError("No se detectó ninguna imagen en esos archivos.");
         return;
       }
-      const room = MAX_GALLERY_PHOTOS - valueRef.current.length;
+      const room = maxPhotos - valueRef.current.length;
       if (room <= 0) {
-        setError(`La nota ya tiene ${MAX_GALLERY_PHOTOS} fotos, el máximo.`);
+        setError(`Ya tienes ${maxPhotos} fotos, el máximo.`);
         return;
       }
       if (images.length > room) {
@@ -93,7 +122,7 @@ export function GalleryField({
           if (url) {
             const next = [...valueRef.current, url];
             valueRef.current = next;
-            onChange(next);
+            setUrls(next);
           }
         }
       } finally {
@@ -101,22 +130,30 @@ export function GalleryField({
         if (inputRef.current) inputRef.current.value = "";
       }
     },
-    [onChange, uploadFile],
+    [setUrls, uploadFile],
   );
 
   const removeAt = (index: number) => {
-    const next = value.filter((_, i) => i !== index);
+    const next = urls.filter((_, i) => i !== index);
     valueRef.current = next;
-    onChange(next);
+    setUrls(next);
   };
 
   const move = (index: number, dir: -1 | 1) => {
     const target = index + dir;
-    if (target < 0 || target >= value.length) return;
-    const next = [...value];
+    if (target < 0 || target >= urls.length) return;
+    const next = [...urls];
     [next[index], next[target]] = [next[target], next[index]];
     valueRef.current = next;
-    onChange(next);
+    setUrls(next);
+  };
+
+  const setCaption = (index: number, caption: string) => {
+    if (!showCaptions) return;
+    const next = value.map((entry, i) =>
+      i === index && typeof entry !== "string" ? { ...entry, caption } : entry,
+    );
+    onChange(next as string[] | CoveragePhoto[]);
   };
 
   const busy = uploading > 0;
@@ -158,14 +195,13 @@ export function GalleryField({
         <span className="font-display text-[0.95rem] font-semibold text-cream">
           {busy
             ? `Subiendo ${uploading} foto${uploading === 1 ? "" : "s"}…`
-            : "Adjuntar fotos del festival"}
+            : title}
         </span>
         <span className="max-w-xs text-[0.72rem] leading-relaxed text-muted">
-          Toca para elegir varias de una vez, o arrastra las imágenes aquí.
-          Se publican al final de la nota, en este orden.
+          {subtitle}
         </span>
         <span className="text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-muted">
-          {value.length}/{MAX_GALLERY_PHOTOS} fotos · máx. 10 MB c/u
+          {urls.length}/{maxPhotos} fotos · máx. 10 MB c/u
           {isCloudinaryConfigured ? " · Cloudinary listo" : " · Cloudinary sin configurar"}
         </span>
         <input
@@ -183,9 +219,9 @@ export function GalleryField({
         />
       </div>
 
-      {value.length > 0 && (
+      {urls.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {value.map((url, index) => (
+          {urls.map((url, index) => (
             <li
               key={`${url}-${index}`}
               className="group relative overflow-hidden rounded-xl border border-hairline bg-night/60"
@@ -193,12 +229,27 @@ export function GalleryField({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
-                alt={`Foto ${index + 1} del festival`}
+                alt={
+                  showCaptions && typeof value[index] !== "string" && value[index].caption
+                    ? value[index].caption
+                    : `Foto ${index + 1} ${ariaLabel ?? "del festival"}`
+                }
                 className="aspect-[4/3] w-full object-cover"
                 onError={(e) => {
                   e.currentTarget.style.opacity = "0.25";
                 }}
               />
+              {showCaptions && typeof value[index] !== "string" && (
+                <input
+                  type="text"
+                  value={value[index].caption}
+                  onChange={(e) => setCaption(index, e.target.value)}
+                  placeholder="Pie de la foto (opcional)"
+                  maxLength={140}
+                  aria-label={`Pie de la foto ${index + 1}`}
+                  className="absolute inset-x-0 bottom-0 w-full border-t border-white/10 bg-black/65 px-2.5 py-2 text-[0.68rem] text-cream placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-coral/40"
+                />
+              )}
               <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[0.65rem] font-bold text-cream">
                 {index + 1}
               </span>
@@ -217,7 +268,7 @@ export function GalleryField({
                 <button
                   type="button"
                   aria-label={`Mover foto ${index + 1} después`}
-                  disabled={index === value.length - 1}
+                  disabled={index === urls.length - 1}
                   onClick={() => move(index, 1)}
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-cream transition hover:bg-coral disabled:opacity-35"
                 >

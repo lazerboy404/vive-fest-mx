@@ -25,11 +25,15 @@ import {
 } from "firebase/firestore";
 
 import { getDb } from "@/lib/firebase/client";
+import { normalizeCoverage } from "@/lib/coverage";
 import { normalizePost, normalizeRadioSettings } from "@/lib/posts";
 import { readingTimeFromHtml, slugify } from "@/lib/format";
 import { SEED_POSTS } from "@/lib/seed-data";
 import {
   DEFAULT_RADIO_SETTINGS,
+  MAX_COVERAGE_PHOTOS,
+  type Coverage,
+  type CoveragePhoto,
   type Post,
   type RadioSettings,
 } from "@/lib/types";
@@ -150,6 +154,126 @@ export async function togglePostStatus(post: Post): Promise<void> {
 
 export async function setFeatured(post: Post, featured: boolean): Promise<void> {
   await updateDoc(doc(getDb(), "posts", post.id), {
+    featured,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Coberturas (albumes de eventos)                                            */
+/* -------------------------------------------------------------------------- */
+
+export interface CoverageInput {
+  title: string;
+  slug: string;
+  event: string;
+  eventDate: string;
+  venue: string;
+  description: string;
+  coverImage: string;
+  coverImageAlt: string;
+  author: string;
+  status: Coverage["status"];
+  featured: boolean;
+  photos: CoveragePhoto[];
+}
+
+/** Lista todos los albumes (borradores incluidos) para el panel. */
+export async function listAllCoverages(): Promise<Coverage[]> {
+  const db = getDb();
+  const q = query(
+    collection(db, "coverages"),
+    orderBy("updatedAt", "desc"),
+    limitTo(200),
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((docSnap) =>
+    normalizeCoverage({ id: docSnap.id, ...docSnap.data() }),
+  );
+}
+
+export async function getCoverageById(id: string): Promise<Coverage | null> {
+  const db = getDb();
+  const snap = await getDoc(doc(db, "coverages", id));
+  if (!snap.exists()) return null;
+  return normalizeCoverage({ id: snap.id, ...snap.data() });
+}
+
+/** Verifica que el slug no exista ya en otra cobertura. */
+export async function isCoverageSlugTaken(slug: string, exceptId?: string): Promise<boolean> {
+  const db = getDb();
+  const q = query(collection(db, "coverages"), where("slug", "==", slug), limitTo(5));
+  const snapshot = await getDocs(q);
+  return snapshot.docs.some((docSnap) => docSnap.id !== exceptId);
+}
+
+function toCoveragePayload(input: CoverageInput) {
+  const photos = (input.photos ?? [])
+    .filter((photo) => photo.url.trim())
+    .map((photo) => ({ url: photo.url.trim(), caption: photo.caption.trim() }))
+    .slice(0, MAX_COVERAGE_PHOTOS);
+  return {
+    title: input.title.trim(),
+    slug: slugify(input.slug || input.title),
+    event: input.event.trim(),
+    eventDate: input.eventDate ? new Date(input.eventDate).toISOString() : null,
+    venue: input.venue.trim(),
+    description: input.description.trim(),
+    // La portada cae en la primera foto si no se eligio una aparte.
+    coverImage: input.coverImage.trim() || photos[0]?.url || "",
+    coverImageAlt: input.coverImageAlt.trim() || input.title.trim(),
+    author: input.author.trim() || "Redacción Vive Fest",
+    status: input.status,
+    featured: input.featured,
+    photos,
+  };
+}
+
+export async function createCoverage(input: CoverageInput): Promise<string> {
+  const db = getDb();
+  const payload = toCoveragePayload(input);
+  const ref = await addDoc(collection(db, "coverages"), {
+    ...payload,
+    publishedAt: input.status === "published" ? serverTimestamp() : null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function updateCoverage(id: string, input: CoverageInput): Promise<void> {
+  const db = getDb();
+  const ref = doc(db, "coverages", id);
+  const existing = await getDoc(ref);
+  const payload = toCoveragePayload(input);
+  const wasPublished = existing.data()?.publishedAt != null;
+
+  await updateDoc(ref, {
+    ...payload,
+    publishedAt:
+      input.status === "published"
+        ? wasPublished
+          ? existing.data()?.publishedAt
+          : serverTimestamp()
+        : null,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function deleteCoverage(id: string): Promise<void> {
+  await deleteDoc(doc(getDb(), "coverages", id));
+}
+
+export async function toggleCoverageStatus(coverage: Coverage): Promise<void> {
+  await updateDoc(doc(getDb(), "coverages", coverage.id), {
+    status: coverage.status === "published" ? "draft" : "published",
+    publishedAt: coverage.status === "published" ? null : serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function setCoverageFeatured(coverage: Coverage, featured: boolean): Promise<void> {
+  await updateDoc(doc(getDb(), "coverages", coverage.id), {
     featured,
     updatedAt: serverTimestamp(),
   });

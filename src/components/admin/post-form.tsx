@@ -273,7 +273,7 @@ export function PostForm({ post }: { post?: Post }) {
       >
         <GalleryField
           value={form.gallery}
-          onChange={(gallery) => update("gallery", gallery)}
+          onChange={(gallery) => update("gallery", gallery as string[])}
         />
       </Section>
 

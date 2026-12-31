@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { CoverageCard } from "@/components/site/coverage-card";
 import { HeroPost } from "@/components/site/hero-post";
 import { PostRow } from "@/components/site/post-card";
 import { SiteSidebar } from "@/components/site/sidebar";
 import { TrendingRow } from "@/components/site/post-feed";
+import { getFeaturedCoverage, getPublishedCoverages } from "@/lib/coverage";
 import { getHeroPost, getPublishedPosts } from "@/lib/posts";
 
 export const revalidate = 60;
@@ -17,6 +19,8 @@ export default async function HomePage() {
   // cuatro y la lista arranca despues de esas, sin repetir.
   const trending = rest.slice(0, 4);
   const latest = rest.slice(trending.length);
+
+  const featuredCoverage = await getFeaturedCoverage(await getPublishedCoverages(6));
 
   if (!hero) {
     return (
@@ -44,6 +48,26 @@ export default async function HomePage() {
 
       {/* 2. Tendencias: cuatro piezas, sin tabs */}
       <TrendingRow posts={trending} />
+
+      {/* 2b. Cobertura destacada: un album, sin competir con las notas */}
+      {featuredCoverage && (
+        <section aria-label="Cobertura destacada" className="mt-12">
+          <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-3">
+            <h2 className="font-display text-[1.5rem] font-semibold tracking-[-0.025em] text-cream sm:text-[1.75rem]">
+              Cobertura
+            </h2>
+            <Link
+              href="/coberturas"
+              className="text-[0.78rem] font-semibold text-coral transition hover:text-mango"
+            >
+              Ver todas
+            </Link>
+          </div>
+          <div className="mt-5">
+            <CoverageCard coverage={featuredCoverage} />
+          </div>
+        </section>
+      )}
 
       {/* 3. Cuerpo: lista de lectura + barra lateral */}
       <div className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
