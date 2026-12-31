@@ -54,7 +54,7 @@ export default async function HomePage() {
         <section aria-label="Cobertura destacada" className="mt-12">
           <div className="flex items-end justify-between gap-4 border-b border-white/10 pb-3">
             <h2 className="font-display text-[1.5rem] font-semibold tracking-[-0.025em] text-cream sm:text-[1.75rem]">
-              Cobertura
+              Coberturas
             </h2>
             <Link
               href="/coberturas"
